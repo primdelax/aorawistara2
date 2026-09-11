@@ -352,7 +352,7 @@ export const supabasePrograms = {
 
     return rows.map((r: any) => ({
       ...r,
-      image_url: r.image || null,
+      image_url: r.image || r.image_path || null,
       schedules: schedMap.get(Number(r.id)) || [],
     }))
   },
@@ -406,7 +406,7 @@ export const supabasePrograms = {
 
     return {
       ...newProgram,
-      image_url: newProgram.image || null,
+      image_url: newProgram.image || newProgram.image_path || null,
       schedules,
     }
   },
@@ -450,10 +450,10 @@ export const supabasePrograms = {
           sort_order: s.sort_order ?? idx,
         })
       }
-      return { ...updated, image_url: updated.image || null, schedules }
+      return { ...updated, image_url: updated.image || updated.image_path || null, schedules }
     }
 
-    return { ...updated, image_url: updated.image || null }
+    return { ...updated, image_url: updated.image || updated.image_path || null }
   },
 
   async remove(id: number) {
@@ -486,7 +486,7 @@ export const supabaseGalleries = {
 
     return rows.map((r: any) => ({
       ...r,
-      image_url: r.image || '',
+      image_url: r.image || r.image_path || r.image_url || '',
       program_title: r.program_id ? progMap.get(Number(r.program_id)) || null : null,
     }))
   },
@@ -506,9 +506,10 @@ export const supabaseGalleries = {
       title,
       caption,
       program_id,
-      image,
+      image_path: image,  // DB column is 'image_path'
+      image_url: image,   // DB also has 'image_url'
     })
-    return { ...row, image_url: row.image }
+    return { ...row, image_url: row.image_url || row.image_path || row.image || '' }
   },
 
   async update(id: number, fd: FormData) {
@@ -519,11 +520,13 @@ export const supabaseGalleries = {
 
     const imgFile = fd.get('image')
     if (imgFile instanceof File && imgFile.size > 0) {
-      payload.image = await supabaseStorage.uploadFile(imgFile, 'galleries')
+      const uploadedUrl = await supabaseStorage.uploadFile(imgFile, 'galleries')
+      payload.image_path = uploadedUrl  // DB column is 'image_path'
+      payload.image_url = uploadedUrl   // DB also has 'image_url'
     }
 
     const row = await supabaseDb.update('galleries', id, payload)
-    return { ...row, image_url: row.image }
+    return { ...row, image_url: row.image_url || row.image_path || row.image || '' }
   },
 
   async remove(id: number) {
@@ -542,8 +545,8 @@ export const supabaseHomepagePhotos = {
     })
     return rows.map((r: any) => ({
       ...r,
-      image_url: r.image || '',
-      image_path: r.image || '',
+      image_url: r.image || r.image_path || '',
+      image_path: r.image_path || r.image || '',
     }))
   },
 
@@ -558,8 +561,8 @@ export const supabaseHomepagePhotos = {
       image = await supabaseStorage.uploadFile(imgFile, 'homepage-photos')
     }
 
-    const row = await supabaseDb.insert('homepage_photos', { title, status, sort_order, image })
-    return { ...row, image_url: row.image, image_path: row.image }
+    const row = await supabaseDb.insert('homepage_photos', { title, status, sort_order, image_path: image })
+    return { ...row, image_url: row.image_path || row.image || '', image_path: row.image_path || row.image || '' }
   },
 
   async update(id: number, fd: FormData) {
@@ -570,11 +573,11 @@ export const supabaseHomepagePhotos = {
 
     const imgFile = fd.get('image')
     if (imgFile instanceof File && imgFile.size > 0) {
-      payload.image = await supabaseStorage.uploadFile(imgFile, 'homepage-photos')
+      payload.image_path = await supabaseStorage.uploadFile(imgFile, 'homepage-photos')
     }
 
     const row = await supabaseDb.update('homepage_photos', id, payload)
-    return { ...row, image_url: row.image, image_path: row.image }
+    return { ...row, image_url: row.image_path || row.image || '', image_path: row.image_path || row.image || '' }
   },
 
   async remove(id: number) {
@@ -593,8 +596,8 @@ export const supabaseFeaturedPrograms = {
     })
     return rows.map((r: any) => ({
       ...r,
-      image_url: r.image || '',
-      image_path: r.image || '',
+      image_url: r.image || r.image_path || '',
+      image_path: r.image_path || r.image || '',
     }))
   },
 
@@ -617,9 +620,9 @@ export const supabaseFeaturedPrograms = {
       accent,
       status,
       sort_order,
-      image,
+      image_path: image,  // DB column is 'image_path'
     })
-    return { ...row, image_url: row.image, image_path: row.image }
+    return { ...row, image_url: row.image_path || row.image || '', image_path: row.image_path || row.image || '' }
   },
 
   async update(id: number, fd: FormData) {
@@ -632,11 +635,11 @@ export const supabaseFeaturedPrograms = {
 
     const imgFile = fd.get('image')
     if (imgFile instanceof File && imgFile.size > 0) {
-      payload.image = await supabaseStorage.uploadFile(imgFile, 'featured-programs')
+      payload.image_path = await supabaseStorage.uploadFile(imgFile, 'featured-programs')
     }
 
     const row = await supabaseDb.update('featured_programs', id, payload)
-    return { ...row, image_url: row.image, image_path: row.image }
+    return { ...row, image_url: row.image_path || row.image || '', image_path: row.image_path || row.image || '' }
   },
 
   async remove(id: number) {
@@ -655,8 +658,8 @@ export const supabaseTestimonials = {
     })
     return rows.map((r: any) => ({
       ...r,
-      image_url: r.image || '',
-      image_path: r.image || '',
+      image_url: r.image || r.image_path || '',
+      image_path: r.image_path || r.image || '',
     }))
   },
 
@@ -679,9 +682,9 @@ export const supabaseTestimonials = {
       comment,
       status,
       sort_order,
-      image,
+      image_path: image,  // DB column is 'image_path'
     })
-    return { ...row, image_url: row.image, image_path: row.image }
+    return { ...row, image_url: row.image_path || row.image || '', image_path: row.image_path || row.image || '' }
   },
 
   async update(id: number, fd: FormData) {
@@ -694,11 +697,11 @@ export const supabaseTestimonials = {
 
     const imgFile = fd.get('image')
     if (imgFile instanceof File && imgFile.size > 0) {
-      payload.image = await supabaseStorage.uploadFile(imgFile, 'testimonials')
+      payload.image_path = await supabaseStorage.uploadFile(imgFile, 'testimonials')
     }
 
     const row = await supabaseDb.update('testimonials', id, payload)
-    return { ...row, image_url: row.image, image_path: row.image }
+    return { ...row, image_url: row.image_path || row.image || '', image_path: row.image_path || row.image || '' }
   },
 
   async remove(id: number) {
