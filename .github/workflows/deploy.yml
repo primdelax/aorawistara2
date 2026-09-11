@@ -39,15 +39,21 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Verify Supabase Anon Key
+        run: |
+          if [ -z "${{ secrets.VITE_SUPABASE_ANON_KEY }}" ]; then
+            echo "::error::VITE_SUPABASE_ANON_KEY secret is NOT set! Go to Settings → Secrets → Actions to add it."
+            exit 1
+          fi
+          echo "✅ VITE_SUPABASE_ANON_KEY is configured (length: ${#ANON_KEY} chars)"
+        env:
+          ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
       - name: Build production bundle
         env:
           NODE_ENV: production
           VITE_BASE_PATH: /aorawistara2/
           VITE_USE_SUPABASE_DIRECT: "true"
-          # ✅ Anon key dari GitHub Secrets (aman, tidak hardcode di source code)
-          # Setup: GitHub repo → Settings → Secrets → Actions → New secret
-          # Nama secret: VITE_SUPABASE_ANON_KEY
-          # Nilai: ambil dari Supabase Dashboard → Project Settings → API → anon public
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
 
