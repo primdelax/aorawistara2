@@ -369,6 +369,12 @@
 /* Kartu foto detail */
 .galeri-detail-card {
   position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  text-align: left;
   aspect-ratio: 4/3;
   border-radius: 20px;
   overflow: hidden;
@@ -378,9 +384,15 @@
   transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.35s ease;
 }
 
-.galeri-detail-card:hover {
+.galeri-detail-card:hover,
+.galeri-detail-card:focus-visible {
   transform: translateY(-6px) scale(1.02);
   box-shadow: 0 16px 48px rgba(10,31,68,0.25);
+}
+
+.galeri-detail-card:focus-visible {
+  outline: 3px solid #E63946;
+  outline-offset: 3px;
 }
 
 .galeri-detail-card-img {
@@ -390,7 +402,8 @@
   transition: transform 0.5s ease;
 }
 
-.galeri-detail-card:hover .galeri-detail-card-img {
+.galeri-detail-card:hover .galeri-detail-card-img,
+.galeri-detail-card:focus-visible .galeri-detail-card-img {
   transform: scale(1.08);
 }
 
@@ -406,7 +419,8 @@
   transition: opacity 0.35s ease;
 }
 
-.galeri-detail-card:hover .galeri-detail-card-overlay {
+.galeri-detail-card:hover .galeri-detail-card-overlay,
+.galeri-detail-card:focus-visible .galeri-detail-card-overlay {
   opacity: 1;
 }
 
@@ -553,6 +567,13 @@
 @keyframes galeri-slide-up {
   from { opacity: 0; transform: translateY(40px) scale(0.95); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .galeri-lightbox-overlay,
+  .galeri-lightbox-box {
+    animation: none !important;
+  }
 }
 
 /* ── RESPONSIVE ───────────────────────────────────────────────────── */

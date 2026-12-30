@@ -5,15 +5,21 @@ import { AdminLogin } from './admin/AdminLogin'
 import { AdminDashboard } from './admin/AdminDashboard'
 import { AdminProgram } from './admin/AdminProgram'
 import { AdminGaleri } from './admin/AdminGaleri'
+import { AdminHomepagePhotos } from './admin/AdminHomepagePhotos'
+import { AdminFeaturedPrograms } from './admin/AdminFeaturedPrograms'
+import { AdminTestimonials } from './admin/AdminTestimonials'
 import { AdminPengaturan } from './admin/AdminPengaturan'
 import { Logo } from './Logo'
-import { LayoutDashboard, BookOpen, Image as ImageIcon, Settings, LogOut, Bell, ArrowLeft } from 'lucide-react'
+import { LayoutDashboard, BookOpen, Image as ImageIcon, Settings, LogOut, Bell, ArrowLeft, Images, Star, MessageSquareQuote } from 'lucide-react'
 
-type MenuKey = 'dashboard' | 'program' | 'galeri' | 'pengaturan'
+type MenuKey = 'dashboard' | 'program' | 'foto_homepage' | 'program_unggulan' | 'testimoni' | 'galeri' | 'pengaturan'
 
 const MENU: { key: MenuKey; label: string; icon: typeof LayoutDashboard; sub: string }[] = [
   { key: 'dashboard',   label: 'Dashboard',    icon: LayoutDashboard, sub: 'Ringkasan data' },
   { key: 'program',     label: 'Program',       icon: BookOpen,        sub: 'Kelola program pelatihan' },
+  { key: 'foto_homepage', label: 'Foto Homepage', icon: Images,        sub: 'Kelola animasi foto Home' },
+  { key: 'program_unggulan', label: 'Program Unggulan', icon: Star,    sub: 'Kelola kartu unggulan Home' },
+  { key: 'testimoni', label: 'Testimoni', icon: MessageSquareQuote,     sub: 'Kelola testimoni alumni' },
   { key: 'galeri',      label: 'Galeri',        icon: ImageIcon,       sub: 'Upload & kelola foto' },
   { key: 'pengaturan',  label: 'Pengaturan',    icon: Settings,        sub: 'Setting website' },
 ]
@@ -21,6 +27,9 @@ const MENU: { key: MenuKey; label: string; icon: typeof LayoutDashboard; sub: st
 const TITLES: Record<MenuKey, string> = {
   dashboard:  'Dashboard',
   program:    'Manajemen Program',
+  foto_homepage: 'Foto Homepage',
+  program_unggulan: 'Program Unggulan',
+  testimoni: 'Testimoni Alumni',
   galeri:     'Manajemen Galeri',
   pengaturan: 'Pengaturan Website',
 }
@@ -28,6 +37,9 @@ const TITLES: Record<MenuKey, string> = {
 const SUBS: Record<MenuKey, string> = {
   dashboard:  'Statistik dan ringkasan data website',
   program:    'Tambah, edit, dan hapus program pelatihan',
+  foto_homepage: 'Tambah, edit, dan hapus foto animasi homepage',
+  program_unggulan: 'Tambah, edit, dan hapus program unggulan homepage',
+  testimoni: 'Tambah, edit, dan hapus testimoni alumni homepage',
   galeri:     'Upload, edit, dan hapus foto galeri',
   pengaturan: 'Konfigurasi nama website, kontak, dan media sosial',
 }
@@ -120,6 +132,9 @@ export function AdminPage({ onExit }: { onExit: () => void }) {
         <div className="flex-1 p-8">
           {active === 'dashboard'  && <AdminDashboard />}
           {active === 'program'    && <AdminProgram />}
+          {active === 'foto_homepage' && <AdminHomepagePhotos />}
+          {active === 'program_unggulan' && <AdminFeaturedPrograms />}
+          {active === 'testimoni' && <AdminTestimonials />}
           {active === 'galeri'     && <AdminGaleri />}
           {active === 'pengaturan' && <AdminPengaturan />}
         </div>

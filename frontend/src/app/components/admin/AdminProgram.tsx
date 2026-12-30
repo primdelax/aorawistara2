@@ -1,6 +1,6 @@
 // src/app/components/admin/AdminProgram.tsx
 import { useState, useEffect, useRef } from 'react'
-import { programApi, categoryApi, type Program, type Category } from '../../lib/api'
+import { programApi, categoryApi, type Program, type Category, type ProgramSchedule } from '../../lib/api'
 import { Plus, Pencil, Trash2, Search, X, Check, BookOpen, RefreshCw, Image as ImageIcon, Zap, GraduationCap, Calendar } from 'lucide-react'
 
 // ─── Definisi 3 jenis program ──────────────────────────────────────
@@ -19,9 +19,9 @@ const PROGRAM_TYPES = [
     iconBg: 'rgba(230,57,70,0.18)',
   },
   {
-    key: 'bimbel',
-    label: 'Program Bimbel',
-    desc: 'Bimbingan belajar terstruktur dengan pendekatan personal dan interaktif. Fokus pada penguatan pemahaman dasar hingga mahir sesuai kecepatan belajar masing-masing peserta.',
+    key: 'short_course',
+    label: 'Short Course',
+    desc: 'Kelas singkat yang fokus pada Program Membatik dan Fotografi, dirancang untuk praktik kreatif dan hasil karya nyata dalam waktu yang lebih ringkas.',
     icon: GraduationCap,
     bg: 'linear-gradient(135deg, #E63946 0%, #b5202d 100%)',
     accent: '#fff',
@@ -46,6 +46,13 @@ const PROGRAM_TYPES = [
   },
 ]
 
+type ScheduleFormRow = Pick<ProgramSchedule, 'day' | 'time' | 'note'>
+
+const emptySchedule = (): ScheduleFormRow => ({ day: '', time: '', note: '' })
+
+const getProgramTypeLabel = (type: string) =>
+  PROGRAM_TYPES.find(pt => pt.key === type)?.label ?? 'Program Reguler'
+
 export function AdminProgram() {
   const [programs, setPrograms] = useState<Program[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -58,7 +65,8 @@ export function AdminProgram() {
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null)
   const [formError, setFormError] = useState('')
 
-  const [form, setForm] = useState({ title: '', description: '', duration: '', price: '0', status: 'aktif', category_id: '' })
+  const [form, setForm] = useState({ title: '', description: '', duration: '', price: '0', status: 'aktif', category_id: '', program_type: 'reguler' })
+  const [schedules, setSchedules] = useState<ScheduleFormRow[]>([emptySchedule()])
   const [imgFile, setImgFile] = useState<File | null>(null)
   const [imgPreview, setImgPreview] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -84,21 +92,48 @@ export function AdminProgram() {
 
   useEffect(() => { load() }, [search])
 
-  const openAdd = () => {
+  const openAdd = (programType = 'reguler') => {
     setEditing(null)
-    setForm({ title: '', description: '', duration: '', price: '0', status: 'aktif', category_id: '' })
+    setForm({ title: '', description: '', duration: '', price: '0', status: 'aktif', category_id: '', program_type: programType })
+    setSchedules([emptySchedule()])
     setImgFile(null); setImgPreview(null); setFormError(''); setShowForm(true)
   }
 
   const openEdit = (p: Program) => {
     setEditing(p)
-    setForm({ title: p.title, description: p.description, duration: p.duration ?? '', price: String(p.price), status: p.status, category_id: p.category_id ? String(p.category_id) : '' })
+    setForm({
+      title: p.title,
+      description: p.description,
+      duration: p.duration ?? '',
+      price: String(p.price),
+      status: p.status,
+      category_id: p.category_id ? String(p.category_id) : '',
+      program_type: p.program_type ?? 'reguler',
+    })
+    setSchedules(p.schedules?.length ? p.schedules.map(s => ({ day: s.day, time: s.time, note: s.note ?? '' })) : [emptySchedule()])
     setImgFile(null); setImgPreview(p.image_url); setFormError(''); setShowForm(true)
+  }
+
+  const updateSchedule = (index: number, key: keyof ScheduleFormRow, value: string) => {
+    setSchedules(rows => rows.map((row, i) => i === index ? { ...row, [key]: value } : row))
+  }
+
+  const addSchedule = () => setSchedules(rows => [...rows, emptySchedule()])
+
+  const removeSchedule = (index: number) => {
+    setSchedules(rows => rows.length === 1 ? [emptySchedule()] : rows.filter((_, i) => i !== index))
   }
 
   const handleSave = async () => {
     if (!form.title.trim()) { setFormError('Judul program wajib diisi.'); return }
     if (!form.description.trim()) { setFormError('Deskripsi wajib diisi.'); return }
+    const filledSchedules = schedules
+      .map((item, index) => ({ ...item, day: item.day.trim(), time: item.time.trim(), note: (item.note ?? '').trim(), sort_order: index }))
+      .filter(item => item.day || item.time || item.note)
+    if (filledSchedules.some(item => !item.day || !item.time)) {
+      setFormError('Setiap jadwal yang diisi wajib punya hari/tanggal dan jam.')
+      return
+    }
     setSaving(true); setFormError('')
     try {
       const fd = new FormData()
@@ -106,8 +141,10 @@ export function AdminProgram() {
       fd.append('description', form.description)
       if (form.duration) fd.append('duration', form.duration)
       fd.append('price', form.price || '0')
+      fd.append('program_type', form.program_type)
       fd.append('status', form.status)
       if (form.category_id) fd.append('category_id', form.category_id)
+      fd.append('schedules', JSON.stringify(filledSchedules))
       if (imgFile) fd.append('image', imgFile)
 
       if (editing) { await programApi.update(editing.id, fd); showToast('ok', 'Program berhasil diperbarui!') }
@@ -150,8 +187,7 @@ export function AdminProgram() {
         {PROGRAM_TYPES.map((pt) => {
           const Icon = pt.icon
           const count = programs.filter(p =>
-            p.title.toLowerCase().includes(pt.key) ||
-            (p.category_name ?? '').toLowerCase().includes(pt.key)
+            p.program_type === pt.key
           ).length
           return (
             <div
@@ -185,7 +221,7 @@ export function AdminProgram() {
 
               {/* CTA */}
               <button
-                onClick={openAdd}
+                onClick={() => openAdd(pt.key)}
                 style={{ marginTop: 20, background: pt.badgeBg, color: pt.badgeText, border: `1px solid ${pt.badgeText}30`, fontWeight: 800, fontSize: 13, padding: '10px 18px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 8, width: 'fit-content', cursor: 'pointer', transition: 'opacity 0.2s' }}
                 className="relative z-10 hover:opacity-80"
               >
@@ -207,7 +243,7 @@ export function AdminProgram() {
         <button onClick={load} className="w-11 h-11 rounded-xl bg-[#F7F7F9] flex items-center justify-center text-[#0A1F44]/60 hover:text-[#0A1F44]">
           <RefreshCw className="w-4 h-4" />
         </button>
-        <button onClick={openAdd}
+        <button onClick={() => openAdd()}
           className="inline-flex items-center gap-2 bg-[#E63946] hover:bg-[#c42d3a] text-white px-5 py-3 rounded-xl transition-all"
           style={{ fontWeight: 800 }}>
           <Plus className="w-5 h-5" /> Tambah Program
@@ -217,7 +253,7 @@ export function AdminProgram() {
       {/* ── Form Modal ── */}
       {showForm && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl w-full max-w-xl my-4">
+          <div className="bg-white rounded-3xl w-full max-w-3xl my-4">
             <div className="p-6 border-b border-[#0A1F44]/5 flex items-center justify-between">
               <h2 style={{ fontWeight: 900, fontSize: 20, color: '#0A1F44' }}>{editing ? 'Edit Program' : 'Tambah Program Baru'}</h2>
               <button onClick={() => setShowForm(false)} className="w-9 h-9 rounded-xl bg-[#F7F7F9] flex items-center justify-center hover:bg-[#0A1F44]/10">
@@ -239,7 +275,7 @@ export function AdminProgram() {
                     : <div className="text-center text-[#0A1F44]/40">
                         <ImageIcon className="w-8 h-8 mx-auto mb-2" />
                         <p className="text-sm">Klik untuk pilih foto</p>
-                        <p className="text-xs mt-1">JPG, PNG, WebP – maks 5MB</p>
+                        <p className="text-xs mt-1">JPG, PNG, WebP, GIF – maks 4MB</p>
                       </div>}
                 </div>
                 <input ref={fileRef} type="file" accept="image/*" className="hidden"
@@ -248,9 +284,16 @@ export function AdminProgram() {
 
               <Field label="Judul Program *" value={form.title} onChange={v => setForm(f => ({ ...f, title: v }))} placeholder="Pelatihan Batik Modern" />
               <div>
+                <label className="text-[#0A1F44]/60 text-xs uppercase tracking-widest block mb-2" style={{ fontWeight: 800 }}>Jenis Program *</label>
+                <select value={form.program_type} onChange={e => setForm(f => ({ ...f, program_type: e.target.value }))}
+                  className="w-full bg-[#F7F7F9] px-4 py-3 rounded-xl outline-none text-sm">
+                  {PROGRAM_TYPES.map(pt => <option key={pt.key} value={pt.key}>{pt.label}</option>)}
+                </select>
+              </div>
+              <div>
                 <label className="text-[#0A1F44]/60 text-xs uppercase tracking-widest block mb-2" style={{ fontWeight: 800 }}>Deskripsi *</label>
                 <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                  rows={4} placeholder="Deskripsi singkat program..." className="w-full bg-[#F7F7F9] px-4 py-3 rounded-xl outline-none focus:ring-2 ring-[#E63946]/40 resize-none text-sm" />
+                  rows={4} placeholder="Ini program apa dan ngapain aja di dalamnya..." className="w-full bg-[#F7F7F9] px-4 py-3 rounded-xl outline-none focus:ring-2 ring-[#E63946]/40 resize-none text-sm" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Durasi" value={form.duration} onChange={v => setForm(f => ({ ...f, duration: v }))} placeholder="3 Bulan" />
@@ -261,6 +304,33 @@ export function AdminProgram() {
                     <option value="">-- Tanpa Kategori --</option>
                     {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-[#0A1F44]/10 p-4">
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  <div>
+                    <p className="text-[#0A1F44] text-sm" style={{ fontWeight: 900 }}>Jadwal Program</p>
+                    <p className="text-[#0A1F44]/50 text-xs mt-1">Isi hari/tanggal, jam, dan catatan singkat bila perlu.</p>
+                  </div>
+                  <button type="button" onClick={addSchedule}
+                    className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0A1F44] text-white text-xs"
+                    style={{ fontWeight: 800 }}>
+                    <Plus className="w-4 h-4" /> Tambah Jadwal
+                  </button>
+                </div>
+                <div className="space-y-3">
+                  {schedules.map((schedule, index) => (
+                    <div key={index} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1.4fr_auto] gap-2 items-end">
+                      <Field label="Hari / Tanggal" value={schedule.day} onChange={v => updateSchedule(index, 'day', v)} placeholder="Senin / 12 Juni" />
+                      <Field label="Jam" value={schedule.time} onChange={v => updateSchedule(index, 'time', v)} placeholder="09.00 - 11.00" />
+                      <Field label="Catatan" value={schedule.note ?? ''} onChange={v => updateSchedule(index, 'note', v)} placeholder="Kelas pagi / online" />
+                      <button type="button" onClick={() => removeSchedule(index)}
+                        className="h-11 rounded-xl bg-[#E63946]/10 text-[#E63946] flex items-center justify-center px-3 hover:bg-[#E63946] hover:text-white transition-colors"
+                        aria-label="Hapus jadwal">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -295,7 +365,7 @@ export function AdminProgram() {
       )}
 
       {/* ── Program Table ── */}
-      <div className="bg-white rounded-2xl overflow-hidden border border-[#0A1F44]/5">
+      <div className="bg-white rounded-2xl overflow-x-auto border border-[#0A1F44]/5">
         <div className="px-6 py-4 border-b border-[#0A1F44]/5">
           <p className="text-[#0A1F44] text-sm" style={{ fontWeight: 800 }}>
             Semua Program <span className="text-[#0A1F44]/40 font-normal">({filtered.length} program)</span>
@@ -306,11 +376,11 @@ export function AdminProgram() {
             <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2" /><p className="text-sm">Memuat data...</p>
           </div>
         ) : (
-          <table className="w-full">
+          <table className="w-full min-w-[920px]">
             <thead className="bg-[#0A1F44] text-white">
               <tr>
-                {['No', 'Program', 'Kategori', 'Durasi', 'Aksi'].map((h, i) => (
-                  <th key={i} className={`px-5 py-4 text-xs uppercase tracking-widest ${i === 4 ? 'text-right' : 'text-left'}`} style={{ fontWeight: 800 }}>{h}</th>
+                {['No', 'Program', 'Jenis', 'Kategori', 'Durasi', 'Jadwal', 'Aksi'].map((h, i) => (
+                  <th key={i} className={`px-5 py-4 text-xs uppercase tracking-widest ${i === 6 ? 'text-right' : 'text-left'}`} style={{ fontWeight: 800 }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -329,8 +399,19 @@ export function AdminProgram() {
                       </div>
                     </div>
                   </td>
+                  <td className="px-5 py-4 text-[#0A1F44]/60 text-sm">{getProgramTypeLabel(p.program_type)}</td>
                   <td className="px-5 py-4 text-[#0A1F44]/60 text-sm">{p.category_name ?? '—'}</td>
                   <td className="px-5 py-4 text-[#0A1F44]/60 text-sm">{p.duration ?? '—'}</td>
+                  <td className="px-5 py-4 text-[#0A1F44]/60 text-sm">
+                    {p.schedules?.length ? (
+                      <div className="space-y-1">
+                        {p.schedules.slice(0, 2).map((schedule, scheduleIndex) => (
+                          <p key={schedule.id ?? scheduleIndex} className="whitespace-nowrap">{schedule.day}, {schedule.time}</p>
+                        ))}
+                        {p.schedules.length > 2 && <p className="text-[#0A1F44]/40 text-xs">+{p.schedules.length - 2} jadwal lain</p>}
+                      </div>
+                    ) : 'Belum ada'}
+                  </td>
                   <td className="px-5 py-4">
                     <div className="flex justify-end gap-2">
                       <button onClick={() => openEdit(p)} className="w-9 h-9 rounded-lg bg-[#0A1F44]/5 hover:bg-[#0A1F44] hover:text-white text-[#0A1F44] flex items-center justify-center transition-colors"><Pencil className="w-4 h-4" /></button>
@@ -340,7 +421,7 @@ export function AdminProgram() {
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={5} className="text-center py-16 text-[#0A1F44]/40 text-sm">
+                <tr><td colSpan={7} className="text-center py-16 text-[#0A1F44]/40 text-sm">
                   <BookOpen className="w-10 h-10 mx-auto mb-3 opacity-20" />
                   Belum ada program. Klik "Tambah Program" untuk memulai.
                 </td></tr>

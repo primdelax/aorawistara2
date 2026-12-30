@@ -1,9 +1,23 @@
 // src/app/components/admin/AdminPengaturan.tsx
 import { useState, useEffect } from 'react'
 import { settingsApi, type SiteSettings } from '../../lib/api'
-import { Check, RefreshCw, Globe, Phone, Mail, Instagram, Youtube, MapPin, Save, X } from 'lucide-react'
+import { Check, RefreshCw, Globe, Phone, Mail, Instagram, Youtube, MapPin, Save, X, Clock } from 'lucide-react'
 
-const DEFAULT: SiteSettings = { site_name: 'Aora', tagline: 'Lembaga Kursus & Pelatihan', address: '', phone: '', email: '', instagram: '', facebook: '', youtube: '', logo_url: null, about_text: '' }
+const DEFAULT: SiteSettings = {
+  site_name: 'Aora',
+  tagline: 'Lembaga Kursus',
+  address: 'Jl Tambak Medokan Ayu 6-C/56B',
+  phone: '0822 2591 6619 (pak hari)',
+  email: 'info@aora.id',
+  instagram: 'https://instagram.com/aora',
+  facebook: 'https://facebook.com/aora',
+  youtube: 'https://youtube.com/@aora',
+  tiktok: 'https://tiktok.com/@aora',
+  maps_url: 'https://share.google/SVdjuvR7RWXbMcyMe',
+  operational_hours: 'Senin-Jumat 10.00-17.00',
+  logo_url: null,
+  about_text: '',
+}
 
 export function AdminPengaturan() {
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT)
@@ -16,7 +30,7 @@ export function AdminPengaturan() {
   }
 
   useEffect(() => {
-    settingsApi.get().then(data => setSettings(data)).catch(() => { /* pakai default */ }).finally(() => setLoading(false))
+    settingsApi.get().then(data => setSettings({ ...DEFAULT, ...data })).catch(() => { /* pakai default */ }).finally(() => setLoading(false))
   }, [])
 
   const handleSave = async () => {
@@ -49,7 +63,7 @@ export function AdminPengaturan() {
       {/* Identitas */}
       <Section title="Identitas Website" icon={<Globe className="w-4 h-4" />}>
         <Field label="Nama Website" value={settings.site_name} onChange={v => set('site_name', v)} placeholder="Aora" />
-        <Field label="Tagline / Slogan" value={settings.tagline} onChange={v => set('tagline', v)} placeholder="Lembaga Kursus & Pelatihan" />
+        <Field label="Tagline / Slogan" value={settings.tagline} onChange={v => set('tagline', v)} placeholder="Lembaga Kursus" />
         <div>
           <label className="text-[#0A1F44]/60 text-xs uppercase tracking-widest block mb-2" style={{ fontWeight: 800 }}>Tentang Kami</label>
           <textarea value={settings.about_text} onChange={e => set('about_text', e.target.value)} rows={4}
@@ -60,8 +74,9 @@ export function AdminPengaturan() {
 
       {/* Kontak */}
       <Section title="Informasi Kontak" icon={<Phone className="w-4 h-4" />}>
-        <Field label="Nomor Telepon / WhatsApp" value={settings.phone} onChange={v => set('phone', v)} placeholder="+62 812 3456 7890" />
+        <Field label="Nomor Telepon / WhatsApp" value={settings.phone} onChange={v => set('phone', v)} placeholder="0822 2591 6619 (pak hari)" />
         <Field label="Email" value={settings.email} onChange={v => set('email', v)} placeholder="info@aora.id" icon={<Mail className="w-4 h-4" />} />
+        <Field label="Jam Operasional" value={settings.operational_hours} onChange={v => set('operational_hours', v)} placeholder="Senin-Jumat 10.00-17.00" icon={<Clock className="w-4 h-4" />} />
         <div>
           <label className="text-[#0A1F44]/60 text-xs uppercase tracking-widest block mb-2" style={{ fontWeight: 800 }}>Alamat Lengkap</label>
           <textarea value={settings.address} onChange={e => set('address', e.target.value)} rows={3}
@@ -75,15 +90,16 @@ export function AdminPengaturan() {
         <Field label="Instagram" value={settings.instagram} onChange={v => set('instagram', v)} placeholder="https://instagram.com/aora" />
         <Field label="Facebook" value={settings.facebook} onChange={v => set('facebook', v)} placeholder="https://facebook.com/aora" />
         <Field label="YouTube" value={settings.youtube} onChange={v => set('youtube', v)} placeholder="https://youtube.com/@aora" icon={<Youtube className="w-4 h-4" />} />
+        <Field label="TikTok" value={settings.tiktok} onChange={v => set('tiktok', v)} placeholder="https://tiktok.com/@aora" />
       </Section>
 
       {/* Maps */}
       <Section title="Lokasi Google Maps" icon={<MapPin className="w-4 h-4" />}>
         <div>
-          <label className="text-[#0A1F44]/60 text-xs uppercase tracking-widest block mb-2" style={{ fontWeight: 800 }}>Embed URL Google Maps</label>
-          <input placeholder="https://maps.google.com/maps?..." onChange={() => {}} value=""
+          <label className="text-[#0A1F44]/60 text-xs uppercase tracking-widest block mb-2" style={{ fontWeight: 800 }}>Link Google Maps</label>
+          <input placeholder="https://share.google/SVdjuvR7RWXbMcyMe" onChange={e => set('maps_url', e.target.value)} value={settings.maps_url}
             className="w-full bg-[#F7F7F9] px-4 py-3 rounded-xl outline-none focus:ring-2 ring-[#E63946]/40 text-sm" />
-          <p className="text-[#0A1F44]/40 text-xs mt-1.5">Google Maps → Share → Embed a map → Copy link</p>
+          <p className="text-[#0A1F44]/40 text-xs mt-1.5">Link ini dipakai untuk tombol Buka Google Maps di halaman kontak.</p>
         </div>
       </Section>
 

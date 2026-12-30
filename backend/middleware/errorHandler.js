@@ -1,4 +1,7 @@
 const { sendError } = require("../utils/response");
+const { MAX_FILE_SIZE } = require("../utils/upload");
+
+const maxMbLabel = Math.round((MAX_FILE_SIZE / (1024 * 1024)) * 10) / 10;
 
 /**
  * Middleware: Handle Multer errors dan global errors
@@ -8,7 +11,7 @@ const errorHandler = (err, req, res, next) => {
 
   // Multer file size error
   if (err.code === "LIMIT_FILE_SIZE") {
-    return sendError(res, "Ukuran file terlalu besar. Maksimal 5MB.", 413);
+    return sendError(res, `Ukuran file terlalu besar. Maksimal ${maxMbLabel}MB.`, 413);
   }
 
   // Multer unexpected field error
@@ -21,14 +24,19 @@ const errorHandler = (err, req, res, next) => {
     return sendError(res, err.message, 400);
   }
 
-  // MySQL duplicate entry
-  if (err.code === "ER_DUP_ENTRY") {
+  // PostgreSQL unique violation (duplikat)
+  if (err.code === "23505") {
     return sendError(res, "Data sudah ada. Gunakan nilai yang berbeda.", 409);
   }
 
-  // MySQL foreign key constraint
-  if (err.code === "ER_NO_REFERENCED_ROW_2") {
+  // PostgreSQL foreign key violation
+  if (err.code === "23503") {
     return sendError(res, "Referensi data tidak ditemukan.", 400);
+  }
+
+  // PostgreSQL invalid input (mis. id bukan angka)
+  if (err.code === "22P02") {
+    return sendError(res, "Permintaan tidak valid.", 400);
   }
 
   // JWT errors
@@ -42,9 +50,10 @@ const errorHandler = (err, req, res, next) => {
 
   // Default
   const statusCode = err.statusCode || err.status || 500;
-  const message = process.env.NODE_ENV === "production"
-    ? "Terjadi kesalahan pada server."
-    : err.message || "Terjadi kesalahan pada server.";
+  const message =
+    process.env.NODE_ENV === "production" && !err.expose
+      ? "Terjadi kesalahan pada server."
+      : err.message || "Terjadi kesalahan pada server.";
 
   return sendError(res, message, statusCode);
 };

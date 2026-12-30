@@ -5,6 +5,7 @@ import { Logo } from './Logo'
 import { ImageWithFallback } from './figma/ImageWithFallback'
 import { Award, Users, Sparkles, Heart, Target, Eye } from 'lucide-react'
 import { useSettings } from '../hooks/useSettings'
+import { AmbientGlow, ScrollReveal } from './ScrollReveal'
 
 export function ProfilPage() {
   const { settings } = useSettings()
@@ -17,30 +18,37 @@ export function ProfilPage() {
     <div>
       {/* HERO */}
       <section className="relative bg-[#0A1F44] text-white py-24 overflow-hidden">
-        <div className="absolute -top-20 right-10 w-[400px] h-[400px] rounded-full bg-[#E63946]/20 blur-3xl" />
+        <AmbientGlow className="pointer-events-none absolute -top-20 right-10 w-[400px] h-[400px] rounded-full bg-[#E63946]/20 blur-3xl" />
         <div className="relative max-w-7xl mx-auto px-6 text-center">
-          <div className="inline-block bg-white px-4 py-3 rounded-2xl mb-8">
-            <Logo className="h-16" />
-          </div>
-          <h1
-            style={{
-              fontWeight: 900,
-              fontSize: 'clamp(44px, 7vw, 80px)',
-              lineHeight: 0.95,
-              letterSpacing: '-0.04em',
-            }}
-          >
-            Tentang <span className="text-[#E63946]">{siteName}</span>
-          </h1>
-          <p className="mt-6 text-white/70 max-w-2xl mx-auto text-lg">
-            Lembaga Khusus dan Pelatihan yang membentuk pribadi unggul melalui keterampilan dan seni.
-          </p>
+          <ScrollReveal direction="tilt" tilt={-3}>
+            <div className="inline-block bg-white px-4 py-3 rounded-2xl mb-8">
+              <Logo className="h-16" />
+            </div>
+          </ScrollReveal>
+          <ScrollReveal delay={0.08}>
+            <h1
+              style={{
+                fontWeight: 900,
+                fontSize: 'clamp(44px, 7vw, 80px)',
+                lineHeight: 0.95,
+                letterSpacing: '-0.04em',
+              }}
+            >
+              Tentang <span className="text-[#E63946]">{siteName}</span>
+            </h1>
+          </ScrollReveal>
+          <ScrollReveal delay={0.16}>
+            <p className="mt-6 text-white/70 max-w-2xl mx-auto text-lg">
+              Lembaga Kursus yang membentuk pribadi unggul melalui lifeskill dan seni.
+            </p>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* Tentang Kami */}
       <section className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-14 items-center">
+          <ScrollReveal direction="left">
           <div>
             <span
               className="inline-block px-3 py-1 bg-[#E63946]/10 text-[#E63946] rounded-full uppercase text-xs"
@@ -61,7 +69,7 @@ export function ProfilPage() {
             </h2>
             <p className="mt-6 text-[#0A1F44]/80 leading-relaxed">
               {aboutText ||
-                `${siteName} hadir sebagai Lembaga Khusus dan Pelatihan (LKP) yang menggabungkan keterampilan vokasi dengan ekspresi seni budaya. Kami percaya pendidikan tidak hanya tentang ijazah — tetapi tentang membangun karakter, kepercayaan diri, dan keterampilan yang siap pakai di dunia nyata.`}
+                `${siteName} hadir sebagai Lembaga Kursus yang menggabungkan lifeskill vokasi dengan ekspresi seni budaya. Kami percaya pendidikan tidak hanya tentang ijazah — tetapi tentang membangun karakter, kepercayaan diri, dan lifeskill yang siap pakai di dunia nyata.`}
             </p>
             <p className="mt-4 text-[#0A1F44]/80 leading-relaxed">
               Dengan tagline{' '}
@@ -77,6 +85,8 @@ export function ProfilPage() {
               berpengalaman.
             </p>
           </div>
+          </ScrollReveal>
+          <ScrollReveal direction="tilt" tilt={3}>
           <div className="relative">
             <div className="absolute -top-6 -right-6 w-40 h-40 bg-[#E63946] rounded-3xl rotate-12" />
             <div className="absolute -bottom-6 -left-6 w-32 h-32 bg-[#0A1F44] rounded-3xl -rotate-6" />
@@ -88,13 +98,14 @@ export function ProfilPage() {
               />
             </div>
           </div>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* Visi & Misi */}
       <section className="py-24 bg-[#F7F7F9]">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-14">
+          <ScrollReveal className="text-center mb-14">
             <span
               className="inline-block px-3 py-1 bg-[#0A1F44] text-white rounded-full uppercase text-xs"
               style={{ fontWeight: 800, letterSpacing: '0.15em' }}
@@ -112,10 +123,11 @@ export function ProfilPage() {
             >
               Visi &amp; Misi
             </h2>
-          </div>
+          </ScrollReveal>
 
-          <div className="bg-[#0A1F44] text-white rounded-3xl p-10 md:p-14 relative overflow-hidden mb-8">
-            <div className="absolute -top-20 -right-20 w-[300px] h-[300px] rounded-full bg-[#E63946]/20 blur-3xl" />
+          <ScrollReveal direction="tilt" tilt={-1} delay={0.08} className="mb-8">
+          <div className="bg-[#0A1F44] text-white rounded-3xl p-10 md:p-14 relative overflow-hidden">
+            <AmbientGlow className="pointer-events-none absolute -top-20 -right-20 w-[300px] h-[300px] rounded-full bg-[#E63946]/20 blur-3xl" duration={20} driftX={-24} driftY={16} />
             <div className="relative">
               <div className="inline-flex items-center gap-3 mb-4">
                 <Eye className="w-7 h-7 text-[#E63946]" />
@@ -139,28 +151,13 @@ export function ProfilPage() {
               </p>
             </div>
           </div>
+          </ScrollReveal>
 
           <div className="grid md:grid-cols-2 gap-6">
-            <MissionCard
-              num="01"
-              title="Pelatihan Berkualitas"
-              desc="Menyelenggarakan pelatihan berbasis praktik dengan kurikulum yang terus diperbarui sesuai kebutuhan industri."
-            />
-            <MissionCard
-              num="02"
-              title="Pengembangan Karakter"
-              desc="Membangun pribadi berdaya saing yang berani tampil beda dengan integritas dan kepercayaan diri."
-            />
-            <MissionCard
-              num="03"
-              title="Pelestarian Budaya"
-              desc="Menjadi rumah bagi seni dan budaya lokal melalui program menari, batik, dan ekspresi kreatif lainnya."
-            />
-            <MissionCard
-              num="04"
-              title="Komunitas yang Kuat"
-              desc="Menumbuhkan jaringan alumni dan komunitas yang saling mendukung di dunia kerja dan kehidupan."
-            />
+            <ScrollReveal><MissionCard num="01" title="Pelatihan Berkualitas" desc="Menyelenggarakan pelatihan berbasis praktik dengan kurikulum yang terus diperbarui sesuai kebutuhan industri." /></ScrollReveal>
+            <ScrollReveal delay={0.08}><MissionCard num="02" title="Pengembangan Karakter" desc="Membangun pribadi berdaya saing yang berani tampil beda dengan integritas dan kepercayaan diri." /></ScrollReveal>
+            <ScrollReveal delay={0.16}><MissionCard num="03" title="Pelestarian Budaya" desc="Menjadi rumah bagi seni dan budaya lokal melalui program menari, batik, dan ekspresi kreatif lainnya." /></ScrollReveal>
+            <ScrollReveal delay={0.24}><MissionCard num="04" title="Komunitas yang Kuat" desc="Menumbuhkan jaringan alumni dan komunitas yang saling mendukung di dunia kerja dan kehidupan." /></ScrollReveal>
           </div>
         </div>
       </section>
@@ -168,7 +165,7 @@ export function ProfilPage() {
       {/* Mengapa AORA */}
       <section className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-14">
+          <ScrollReveal className="text-center mb-14">
             <span
               className="inline-block px-3 py-1 bg-[#E63946]/10 text-[#E63946] rounded-full uppercase text-xs"
               style={{ fontWeight: 800, letterSpacing: '0.15em' }}
@@ -186,28 +183,12 @@ export function ProfilPage() {
             >
               Mengapa Memilih <span className="text-[#E63946]">AORA?</span>
             </h2>
-          </div>
+          </ScrollReveal>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <FeatureCard
-              icon={<Sparkles />}
-              title="Beragam Program"
-              desc="Dari barista hingga seni budaya — pilihan luas sesuai minat dan bakat."
-            />
-            <FeatureCard
-              icon={<Award />}
-              title="Pengajar Berpengalaman"
-              desc="Praktisi profesional yang membimbing langsung dengan standar industri."
-            />
-            <FeatureCard
-              icon={<Users />}
-              title="Berbasis Komunitas"
-              desc="Bergabung dengan komunitas alumni yang aktif dan saling mendukung."
-            />
-            <FeatureCard
-              icon={<Heart />}
-              title="Berkarakter & Kreatif"
-              desc="Lebih dari sekadar skill — kami membentuk pribadi luar biasa."
-            />
+            <ScrollReveal direction="tilt" tilt={-2}><FeatureCard icon={<Sparkles />} title="Beragam Program" desc="Dari barista hingga seni budaya — pilihan luas sesuai minat dan bakat." /></ScrollReveal>
+            <ScrollReveal direction="tilt" tilt={2} delay={0.08}><FeatureCard icon={<Award />} title="Pengajar Berpengalaman" desc="Praktisi profesional yang membimbing langsung dengan standar industri." /></ScrollReveal>
+            <ScrollReveal direction="tilt" tilt={-2} delay={0.16}><FeatureCard icon={<Users />} title="Berbasis Komunitas" desc="Bergabung dengan komunitas alumni yang aktif dan saling mendukung." /></ScrollReveal>
+            <ScrollReveal direction="tilt" tilt={2} delay={0.24}><FeatureCard icon={<Heart />} title="Berkarakter & Kreatif" desc="Lebih dari sekadar skill — kami membentuk pribadi luar biasa." /></ScrollReveal>
           </div>
         </div>
       </section>

@@ -11,9 +11,9 @@ const getStats = async (req, res, next) => {
     const [[userStats]] = await pool.query(`
       SELECT
         COUNT(*) as total,
-        SUM(role = 'admin') as admin_count,
-        SUM(role = 'user') as user_count,
-        SUM(is_active = 1) as active_count
+        COALESCE(SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END), 0)::int as admin_count,
+        COALESCE(SUM(CASE WHEN role = 'user' THEN 1 ELSE 0 END), 0)::int as user_count,
+        COALESCE(SUM(CASE WHEN is_active THEN 1 ELSE 0 END), 0)::int as active_count
       FROM users
     `);
 
@@ -21,8 +21,8 @@ const getStats = async (req, res, next) => {
     const [[programStats]] = await pool.query(`
       SELECT
         COUNT(*) as total,
-        SUM(status = 'aktif') as active_count,
-        SUM(status = 'tidak_aktif') as inactive_count
+        COALESCE(SUM(CASE WHEN status = 'aktif' THEN 1 ELSE 0 END), 0)::int as active_count,
+        COALESCE(SUM(CASE WHEN status = 'tidak_aktif' THEN 1 ELSE 0 END), 0)::int as inactive_count
       FROM programs
     `);
 
@@ -30,8 +30,8 @@ const getStats = async (req, res, next) => {
     const [[articleStats]] = await pool.query(`
       SELECT
         COUNT(*) as total,
-        SUM(status = 'published') as published_count,
-        SUM(status = 'draft') as draft_count,
+        COALESCE(SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END), 0)::int as published_count,
+        COALESCE(SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END), 0)::int as draft_count,
         COALESCE(SUM(views), 0) as total_views
       FROM articles
     `);
@@ -70,10 +70,10 @@ const getStats = async (req, res, next) => {
     // Monthly article publications (6 bulan terakhir)
     const [monthlyArticles] = await pool.query(`
       SELECT
-        DATE_FORMAT(published_at, '%Y-%m') as month,
+        to_char(published_at, 'YYYY-MM') as month,
         COUNT(*) as count
       FROM articles
-      WHERE status = 'published' AND published_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+      WHERE status = 'published' AND published_at >= now() - INTERVAL '6 months'
       GROUP BY month
       ORDER BY month ASC
     `);
@@ -139,7 +139,7 @@ const toggleUserStatus = async (req, res, next) => {
       return sendError(res, "Tidak bisa mengubah status akun sendiri.", 400);
     }
 
-    const newStatus = rows[0].is_active ? 0 : 1;
+    const newStatus = !rows[0].is_active;
     await pool.query("UPDATE users SET is_active = ? WHERE id = ?", [newStatus, req.params.id]);
 
     return sendSuccess(res, `User berhasil ${newStatus ? "diaktifkan" : "dinonaktifkan"}.`, {

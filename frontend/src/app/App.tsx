@@ -2,6 +2,7 @@
 // ✅ SettingsProvider wraps seluruh app agar settings hanya di-fetch sekali
 
 import { useState, useEffect } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
 import { SettingsProvider } from './context/SettingsContext'
 import { Navbar } from './components/Navbar'
 import { Footer } from './components/Footer'
@@ -17,16 +18,24 @@ type Page = 'home' | 'profil' | 'program' | 'galeri' | 'kontak' | 'admin'
 
 export default function App() {
   const [page, setPage] = useState<Page>('home')
+  const reduceMotion = useReducedMotion()
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }, [page])
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+  }, [page, reduceMotion])
 
   if (page === 'admin') {
     return (
       // Admin tetap dapat akses settings jika diperlukan
       <SettingsProvider>
-        <AdminPage onExit={() => setPage('home')} />
+        <motion.main
+          key={page}
+          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.38, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <AdminPage onExit={() => setPage('home')} />
+        </motion.main>
       </SettingsProvider>
     )
   }
@@ -41,11 +50,18 @@ export default function App() {
           }
         `}</style>
         <Navbar current={page} onNavigate={(p) => setPage(p)} />
-        {page === 'home'    && <HomePage   onNavigate={(p) => setPage(p as Page)} />}
-        {page === 'profil'  && <ProfilPage />}
-        {page === 'program' && <ProgramPage />}
-        {page === 'galeri'  && <GaleriPage />}
-        {page === 'kontak'  && <KontakPage />}
+        <motion.main
+          key={page}
+          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.38, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {page === 'home'    && <HomePage   onNavigate={(p) => setPage(p as Page)} />}
+          {page === 'profil'  && <ProfilPage />}
+          {page === 'program' && <ProgramPage />}
+          {page === 'galeri'  && <GaleriPage />}
+          {page === 'kontak'  && <KontakPage />}
+        </motion.main>
         <Footer />
         <button
           onClick={() => setPage('admin')}

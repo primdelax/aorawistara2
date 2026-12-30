@@ -145,7 +145,7 @@ export function AdminGaleri() {
                     : <div className="text-center text-[#0A1F44]/40">
                         <ImageIcon className="w-10 h-10 mx-auto mb-2" />
                         <p className="text-sm">Klik untuk upload foto</p>
-                        <p className="text-xs mt-1">JPG, PNG, WebP – maks 5MB</p>
+                        <p className="text-xs mt-1">JPG, PNG, WebP, GIF – maks 4MB</p>
                       </div>}
                 </div>
                 <input ref={fileRef} type="file" accept="image/*" className="hidden"
@@ -168,11 +168,12 @@ export function AdminGaleri() {
                 <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
                   className="w-full bg-[#F7F7F9] px-4 py-3 rounded-xl outline-none text-sm">
                   <option value="">-- Pilih Kategori --</option>
-                  <option value="seni-budaya">Seni & Budaya</option>
-                  <option value="teknologi">Teknologi</option>
-                  <option value="kuliner">Kuliner</option>
-                  <option value="fashion">Fashion</option>
-                  <option value="kegiatan">Kegiatan</option>
+                  {['Batik', 'Melukis', 'Personality', 'Sablon', 'Tari', 'Seni & Budaya', 'Kuliner', 'Teknologi', 'Fashion', 'Kegiatan'].map(opt => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                  {form.category && !['Batik', 'Melukis', 'Personality', 'Sablon', 'Tari', 'Seni & Budaya', 'Kuliner', 'Teknologi', 'Fashion', 'Kegiatan'].includes(form.category) && (
+                    <option value={form.category}>{form.category}</option>
+                  )}
                 </select>
               </div>
             </div>

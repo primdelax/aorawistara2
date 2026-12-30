@@ -1,7 +1,7 @@
 const { pool } = require("../config/database");
 const { sendSuccess, sendCreated, sendPaginated, sendError, sendNotFound } = require("../utils/response");
 const { getPagination, buildPaginationMeta } = require("../utils/helpers");
-const { buildImageUrl, deleteFile } = require("../utils/upload");
+const { buildImageUrl, uploadImageToStorage, deleteImageFromStorage } = require("../utils/upload");
 
 /**
  * GET /api/galleries
@@ -23,7 +23,7 @@ const getAll = async (req, res, next) => {
       params.push(category);
     }
     if (search) {
-      whereClause += " AND (g.title LIKE ? OR g.caption LIKE ?)";
+      whereClause += " AND (g.title ILIKE ? OR g.caption ILIKE ?)";
       params.push(`%${search}%`, `%${search}%`);
     }
 
@@ -84,19 +84,20 @@ const getOne = async (req, res, next) => {
  * Requires multipart/form-data dengan field "image"
  */
 const create = async (req, res, next) => {
+  let uploadedUrl = null;
   try {
     if (!req.file) {
       return sendError(res, "File gambar wajib diupload.", 400);
     }
 
     const { title, caption, category, program_id } = req.body;
-    const imagePath = `uploads/gallery/${req.file.filename}`;
-    const imageUrl = buildImageUrl(req, imagePath);
+    const uploaded = await uploadImageToStorage(req.file, "gallery");
+    uploadedUrl = uploaded.publicUrl;
 
     const [result] = await pool.query(
       `INSERT INTO galleries (title, image_path, image_url, caption, category, program_id, uploaded_by)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [title, imagePath, imageUrl, caption || null, category || null,
+      [title, uploadedUrl, uploadedUrl, caption || null, category || null,
        program_id || null, req.user.id]
     );
 
@@ -107,6 +108,7 @@ const create = async (req, res, next) => {
       image_url: buildImageUrl(req, rows[0].image_path),
     });
   } catch (error) {
+    if (uploadedUrl) await deleteImageFromStorage(uploadedUrl);
     next(error);
   }
 };
@@ -115,6 +117,8 @@ const create = async (req, res, next) => {
  * PUT /api/galleries/:id
  */
 const update = async (req, res, next) => {
+  let uploadedUrl = null;
+  let oldImageToDelete = null;
   try {
     const [existing] = await pool.query("SELECT * FROM galleries WHERE id = ?", [req.params.id]);
     if (existing.length === 0) return sendNotFound(res, "Foto galeri tidak ditemukan.");
@@ -127,18 +131,24 @@ const update = async (req, res, next) => {
     if (category !== undefined) updates.category = category;
     if (program_id !== undefined) updates.program_id = program_id || null;
 
-    if (req.file) {
-      deleteFile(existing[0].image_path);
-      updates.image_path = `uploads/gallery/${req.file.filename}`;
-      updates.image_url = buildImageUrl(req, updates.image_path);
+    if (Object.keys(updates).length === 0 && !req.file) {
+      return sendError(res, "Tidak ada data yang diubah.", 400);
     }
 
-    if (Object.keys(updates).length === 0) {
-      return sendError(res, "Tidak ada data yang diubah.", 400);
+    if (req.file) {
+      const uploaded = await uploadImageToStorage(req.file, "gallery");
+      uploadedUrl = uploaded.publicUrl;
+      updates.image_path = uploadedUrl;
+      updates.image_url = uploadedUrl;
+      oldImageToDelete = existing[0].image_path;
     }
 
     const setClauses = Object.keys(updates).map((k) => `${k} = ?`).join(", ");
     await pool.query(`UPDATE galleries SET ${setClauses} WHERE id = ?`, [...Object.values(updates), req.params.id]);
+
+    if (oldImageToDelete) {
+      await deleteImageFromStorage(oldImageToDelete);
+    }
 
     const [rows] = await pool.query("SELECT * FROM galleries WHERE id = ?", [req.params.id]);
 
@@ -147,6 +157,7 @@ const update = async (req, res, next) => {
       image_url: buildImageUrl(req, rows[0].image_path),
     });
   } catch (error) {
+    if (uploadedUrl) await deleteImageFromStorage(uploadedUrl);
     next(error);
   }
 };
@@ -159,8 +170,8 @@ const remove = async (req, res, next) => {
     const [existing] = await pool.query("SELECT * FROM galleries WHERE id = ?", [req.params.id]);
     if (existing.length === 0) return sendNotFound(res, "Foto galeri tidak ditemukan.");
 
-    deleteFile(existing[0].image_path);
     await pool.query("DELETE FROM galleries WHERE id = ?", [req.params.id]);
+    await deleteImageFromStorage(existing[0].image_path);
 
     return sendSuccess(res, "Foto galeri berhasil dihapus.");
   } catch (error) {

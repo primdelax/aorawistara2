@@ -1,72 +1,67 @@
-# ✅ AORA Wistara — Sudah Diperbaiki
+# BACA INI DULU — AORA WISTARA
 
-## Cara Pakai (Langkah-langkah)
+Panduan singkat untuk menjalankan dan mengelola website Aora Wistara di komputer lokal.
 
-### 1. Import Database
-1. Buka **phpMyAdmin**
-2. Pilih database `aora_db`
-3. Klik tab **SQL**
-4. Copy-paste isi file `JALANKAN_DI_PHPMYADMIN.sql` → klik **Go**
+## Sebelum mulai
 
-### 2. Jalankan Backend
-```bash
-cd backend
-npm install
-node server.js
-```
-Backend jalan di `http://localhost:5000`
+- Pasang Node.js versi **26.15.1**. Versi ini dipakai saat pemeriksaan project.
+- Siapkan akses ke project Supabase milik Aora Wistara.
+- Pastikan pemilik project memberikan pengaturan rahasia untuk `backend/.env`. Jangan kirim isi file itu lewat chat atau membagikannya.
 
-### 3. Jalankan Frontend
-```bash
+## Folder project
+
+- `backend/` — layanan API Express dan koneksi ke database.
+- `backend/uploads/` — foto yang diunggah melalui website saat ini.
+- `frontend/` — website Vite dan React.
+
+## Pengaturan lingkungan
+
+Isi file `backend/.env` dengan bantuan pemilik project. Nama variabel yang dipakai:
+
+- `DATABASE_URL` — ambil connection string PostgreSQL dari dashboard Supabase pada bagian Connect. Pilih koneksi Transaction Pooler.
+- `JWT_SECRET` — kunci pribadi untuk keamanan login. Buat secara acak dan simpan dengan aman.
+- `JWT_EXPIRE` — lama masa berlaku sesi login; ikuti kebijakan pemilik project.
+- `FRONTEND_URL` — alamat website yang dipakai saat lokal atau setelah domain ditetapkan.
+- `NODE_ENV` — penanda mode lokal atau mode hosting.
+- `PORT` — port untuk backend lokal; project memakai port 5000.
+
+Jangan menaruh nilai rahasia di kode, dokumen publik, atau pesan.
+
+## Menjalankan website lokal
+
+1. Buka terminal di folder project, lalu jalankan backend:
+
+   ```powershell
+   cd backend
+   npm install
+   node server.js
+   ```
+
+   Biarkan terminal backend tetap berjalan. Backend memakai port 5000.
+
+2. Buka terminal kedua di folder project, lalu jalankan frontend:
+
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+   Vite menampilkan alamat lokal pada port 5173. Buka alamat yang ditampilkan di browser.
+
+Untuk mengubah konten yang tersedia di panel admin, gunakan akun admin yang diberikan secara terpisah oleh pemilik project.
+
+## Build frontend
+
+Untuk membuat hasil build produksi lokal:
+
+```powershell
 cd frontend
-npm install
-npm run dev
+npm run build
 ```
-Frontend jalan di `http://localhost:5173`
 
-### 4. Masuk Admin
-- Klik tombol ⚙️ di pojok kanan bawah website
-- Login: `admin@aorawistara.id`
-- Password: `admin123` (jika diubah, jalankan `node update_admin.js` di folder `backend` untuk mereset ke `admin123`)
+## Catatan
 
----
-
-## Reset Password Admin
-
-Jika lupa atau ingin mereset password ke `admin123`, cukup jalankan ini di terminal folder `backend`:
-```bash
-node update_admin.js
-```
-Script tersebut akan mendeteksi admin yang sudah ada dan langsung memperbarui password-nya menjadi `admin123`.
-
----
-
-## Yang Sudah Diperbaiki
-
-| Bug | Status |
-|-----|--------|
-| AdminPage pakai data dummy, tidak fetch ke API | ✅ Fixed |
-| Tidak ada form login admin → JWT tidak pernah ada | ✅ Fixed |
-| vite.config.ts hilang → CORS error | ✅ Fixed |
-| Semua menu admin tampil konten sama | ✅ Fixed |
-| Tidak ada tabel/route settings | ✅ Fixed |
-
-## File yang Berubah/Ditambah
-
-**Frontend:**
-- `vite.config.ts` — dibuat ulang (dengan proxy backend)
-- `src/app/lib/api.ts` — baru (API client terpusat)
-- `src/app/components/AdminPage.tsx` — diganti (ada login + routing menu)
-- `src/app/components/admin/AdminLogin.tsx` — baru
-- `src/app/components/admin/AdminDashboard.tsx` — baru
-- `src/app/components/admin/AdminProgram.tsx` — baru (CRUD nyambung API)
-- `src/app/components/admin/AdminGaleri.tsx` — baru (upload foto nyambung API)
-- `src/app/components/admin/AdminPengaturan.tsx` — baru (simpan ke database)
-
-**Backend:**
-- `server.js` — ditambah baris route settings
-- `controllers/settingsController.js` — baru
-- `routes/settingsRoutes.js` — baru
-
-**Database:**
-- `JALANKAN_DI_PHPMYADMIN.sql` — buat tabel settings
+- Database menggunakan PostgreSQL di Supabase.
+- Deploy ke Vercel direncanakan menyusul; belum dilakukan.
+- Foto upload masih disimpan di `backend/uploads/`. Folder ini harus tetap tersedia sampai foto dipindahkan ke Supabase Storage.

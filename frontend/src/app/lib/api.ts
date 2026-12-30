@@ -87,15 +87,26 @@ export const authApi = {
 export interface Program {
   id: number; title: string; slug: string; description: string
   duration: string | null; price: number; image_url: string | null
+  program_type: 'intensif' | 'short_course' | 'reguler'
   status: 'aktif' | 'tidak_aktif'; category_id: number | null
   category_name: string | null; created_at: string
+  schedules: ProgramSchedule[]
+}
+
+export interface ProgramSchedule {
+  id?: number
+  day: string
+  time: string
+  note: string | null
+  sort_order?: number
 }
 
 export const programApi = {
-  async getAll(p?: { search?: string; status?: string }) {
+  async getAll(p?: { search?: string; status?: string; program_type?: string }) {
     const q = new URLSearchParams()
     if (p?.search) q.set('search', p.search)
     if (p?.status) q.set('status', p.status)
+    if (p?.program_type) q.set('program_type', p.program_type)
     q.set('limit', '100')
     const res = await request<{ data: Program[] }>('GET', `/programs?${q}`)
     return res.data
@@ -126,9 +137,86 @@ export const galleryApi = {
 }
 
 // ─── Settings ───────────────────────────────────────────────
+// Homepage photos
+export interface HomepagePhoto {
+  id: number
+  title: string
+  image_path: string
+  image_url: string
+  status: 'aktif' | 'tidak_aktif'
+  sort_order: number
+  created_at: string
+}
+
+export const homepagePhotoApi = {
+  async getAll(p?: { search?: string; status?: string }) {
+    const q = new URLSearchParams()
+    if (p?.search) q.set('search', p.search)
+    if (p?.status) q.set('status', p.status)
+    const res = await request<{ data: HomepagePhoto[] }>('GET', `/homepage-photos?${q}`)
+    return res.data
+  },
+  async create(fd: FormData) { return request<{ data: HomepagePhoto }>('POST', '/homepage-photos', fd, true) },
+  async update(id: number, fd: FormData) { return request<{ data: HomepagePhoto }>('PUT', `/homepage-photos/${id}`, fd, true) },
+  async remove(id: number) { return request('DELETE', `/homepage-photos/${id}`) },
+}
+
+// Featured programs
+export interface FeaturedProgram {
+  id: number
+  title: string
+  description: string
+  image_path: string
+  image_url: string
+  accent: boolean
+  status: 'aktif' | 'tidak_aktif'
+  sort_order: number
+  created_at: string
+}
+
+export const featuredProgramApi = {
+  async getAll(p?: { search?: string; status?: string }) {
+    const q = new URLSearchParams()
+    if (p?.search) q.set('search', p.search)
+    if (p?.status) q.set('status', p.status)
+    const res = await request<{ data: FeaturedProgram[] }>('GET', `/featured-programs?${q}`)
+    return res.data
+  },
+  async create(fd: FormData) { return request<{ data: FeaturedProgram }>('POST', '/featured-programs', fd, true) },
+  async update(id: number, fd: FormData) { return request<{ data: FeaturedProgram }>('PUT', `/featured-programs/${id}`, fd, true) },
+  async remove(id: number) { return request('DELETE', `/featured-programs/${id}`) },
+}
+
+// Testimonials
+export interface Testimonial {
+  id: number
+  alumni_name: string
+  profile: string
+  comment: string
+  image_path: string
+  image_url: string
+  status: 'aktif' | 'tidak_aktif'
+  sort_order: number
+  created_at: string
+}
+
+export const testimonialApi = {
+  async getAll(p?: { search?: string; status?: string }) {
+    const q = new URLSearchParams()
+    if (p?.search) q.set('search', p.search)
+    if (p?.status) q.set('status', p.status)
+    const res = await request<{ data: Testimonial[] }>('GET', `/testimonials?${q}`)
+    return res.data
+  },
+  async create(fd: FormData) { return request<{ data: Testimonial }>('POST', '/testimonials', fd, true) },
+  async update(id: number, fd: FormData) { return request<{ data: Testimonial }>('PUT', `/testimonials/${id}`, fd, true) },
+  async remove(id: number) { return request('DELETE', `/testimonials/${id}`) },
+}
+
 export interface SiteSettings {
   site_name: string; tagline: string; address: string; phone: string
-  email: string; instagram: string; facebook: string; youtube: string
+  email: string; instagram: string; facebook: string; youtube: string; tiktok: string
+  maps_url: string; operational_hours: string
   logo_url: string | null; about_text: string
 }
 

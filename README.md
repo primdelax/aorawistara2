@@ -1,2 +1,0 @@
-
-# aorawistara2

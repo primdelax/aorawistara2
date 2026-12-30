@@ -4,3 +4,7 @@ dist/
 .env.*
 .DS_Store
 Thumbs.db
+frontend/.npm-cache/
+frontend/.npm-prefix/
+frontend/vite-dev*.log
+frontend/vite.local.config.mjs

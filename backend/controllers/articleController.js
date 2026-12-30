@@ -1,7 +1,7 @@
 const { pool } = require("../config/database");
 const { sendSuccess, sendCreated, sendPaginated, sendError, sendNotFound } = require("../utils/response");
 const { generateSlug, getPagination, buildPaginationMeta } = require("../utils/helpers");
-const { buildImageUrl, deleteFile } = require("../utils/upload");
+const { buildImageUrl, uploadImageToStorage, deleteImageFromStorage } = require("../utils/upload");
 
 /**
  * GET /api/articles
@@ -31,7 +31,7 @@ const getAll = async (req, res, next) => {
       params.push(author_id);
     }
     if (search) {
-      whereClause += " AND (a.title LIKE ? OR a.excerpt LIKE ?)";
+      whereClause += " AND (a.title ILIKE ? OR a.excerpt ILIKE ?)";
       params.push(`%${search}%`, `%${search}%`);
     }
 
@@ -79,6 +79,9 @@ const getOne = async (req, res, next) => {
     );
 
     if (rows.length === 0) return sendNotFound(res, "Artikel tidak ditemukan.");
+    if (rows[0].status !== "published" && (!req.user || req.user.role !== "admin")) {
+      return sendNotFound(res, "Artikel tidak ditemukan.");
+    }
 
     // Increment views
     await pool.query("UPDATE articles SET views = views + 1 WHERE id = ?", [req.params.id]);
@@ -107,6 +110,9 @@ const getBySlug = async (req, res, next) => {
     );
 
     if (rows.length === 0) return sendNotFound(res, "Artikel tidak ditemukan.");
+    if (rows[0].status !== "published" && (!req.user || req.user.role !== "admin")) {
+      return sendNotFound(res, "Artikel tidak ditemukan.");
+    }
 
     await pool.query("UPDATE articles SET views = views + 1 WHERE id = ?", [rows[0].id]);
 
@@ -123,13 +129,14 @@ const getBySlug = async (req, res, next) => {
  * POST /api/articles
  */
 const create = async (req, res, next) => {
+  let uploadedUrl = null;
   try {
     const { title, content, excerpt, status, category_id } = req.body;
     const slug = generateSlug(title);
 
-    let coverImage = null;
     if (req.file) {
-      coverImage = `uploads/articles/${req.file.filename}`;
+      const uploaded = await uploadImageToStorage(req.file, "articles");
+      uploadedUrl = uploaded.publicUrl;
     }
 
     const publishedAt = status === "published" ? new Date() : null;
@@ -137,7 +144,7 @@ const create = async (req, res, next) => {
     const [result] = await pool.query(
       `INSERT INTO articles (title, slug, excerpt, content, cover_image, status, category_id, author_id, published_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [title, slug, excerpt || null, content, coverImage, status || "draft",
+      [title, slug, excerpt || null, content, uploadedUrl, status || "draft",
        category_id || null, req.user.id, publishedAt]
     );
 
@@ -148,6 +155,7 @@ const create = async (req, res, next) => {
       cover_image_url: rows[0].cover_image ? buildImageUrl(req, rows[0].cover_image) : null,
     });
   } catch (error) {
+    if (uploadedUrl) await deleteImageFromStorage(uploadedUrl);
     next(error);
   }
 };
@@ -156,6 +164,8 @@ const create = async (req, res, next) => {
  * PUT /api/articles/:id
  */
 const update = async (req, res, next) => {
+  let uploadedUrl = null;
+  let oldImageToDelete = null;
   try {
     const [existing] = await pool.query("SELECT * FROM articles WHERE id = ?", [req.params.id]);
     if (existing.length === 0) return sendNotFound(res, "Artikel tidak ditemukan.");
@@ -174,17 +184,21 @@ const update = async (req, res, next) => {
       }
     }
 
-    if (req.file) {
-      if (existing[0].cover_image) deleteFile(existing[0].cover_image);
-      updates.cover_image = `uploads/articles/${req.file.filename}`;
+    if (Object.keys(updates).length === 0 && !req.file) {
+      return sendError(res, "Tidak ada data yang diubah.", 400);
     }
 
-    if (Object.keys(updates).length === 0) {
-      return sendError(res, "Tidak ada data yang diubah.", 400);
+    if (req.file) {
+      const uploaded = await uploadImageToStorage(req.file, "articles");
+      uploadedUrl = uploaded.publicUrl;
+      updates.cover_image = uploadedUrl;
+      oldImageToDelete = existing[0].cover_image;
     }
 
     const setClauses = Object.keys(updates).map((k) => `${k} = ?`).join(", ");
     await pool.query(`UPDATE articles SET ${setClauses} WHERE id = ?`, [...Object.values(updates), req.params.id]);
+
+    if (oldImageToDelete) await deleteImageFromStorage(oldImageToDelete);
 
     const [rows] = await pool.query("SELECT * FROM articles WHERE id = ?", [req.params.id]);
 
@@ -193,6 +207,7 @@ const update = async (req, res, next) => {
       cover_image_url: rows[0].cover_image ? buildImageUrl(req, rows[0].cover_image) : null,
     });
   } catch (error) {
+    if (uploadedUrl) await deleteImageFromStorage(uploadedUrl);
     next(error);
   }
 };
@@ -205,8 +220,8 @@ const remove = async (req, res, next) => {
     const [existing] = await pool.query("SELECT * FROM articles WHERE id = ?", [req.params.id]);
     if (existing.length === 0) return sendNotFound(res, "Artikel tidak ditemukan.");
 
-    if (existing[0].cover_image) deleteFile(existing[0].cover_image);
     await pool.query("DELETE FROM articles WHERE id = ?", [req.params.id]);
+    if (existing[0].cover_image) await deleteImageFromStorage(existing[0].cover_image);
 
     return sendSuccess(res, "Artikel berhasil dihapus.");
   } catch (error) {
