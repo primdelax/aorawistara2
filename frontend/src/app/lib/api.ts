@@ -1,7 +1,61 @@
 // src/app/lib/api.ts
-// ✅ Semua request ke backend lewat file ini (dengan token auth otomatis)
+// Semua request ke backend lewat file ini (dengan token auth otomatis)
 
 const BASE = '/api'
+
+export type PermissionKey =
+  | 'all_access'
+  | 'program'
+  | 'galeri'
+  | 'foto_homepage'
+  | 'program_unggulan'
+  | 'testimoni'
+  | 'pengaturan'
+
+export const MENU_PERMISSION_LIST: { key: Exclude<PermissionKey, 'all_access'>; label: string; desc: string }[] = [
+  { key: 'program',          label: 'Program',          desc: 'Tambah, ubah, dan hapus program & jadwal' },
+  { key: 'galeri',           label: 'Galeri',           desc: 'Upload, ubah, dan hapus foto galeri' },
+  { key: 'foto_homepage',    label: 'Foto Homepage',    desc: 'Kelola foto slideshow Beranda' },
+  { key: 'program_unggulan', label: 'Program Unggulan', desc: 'Kelola kartu program unggulan Beranda' },
+  { key: 'testimoni',        label: 'Testimoni',        desc: 'Kelola testimoni alumni Beranda' },
+  { key: 'pengaturan',       label: 'Pengaturan',       desc: 'Ubah judul, deskripsi, kontak, & tautan web' },
+]
+
+export const PERMISSION_LABELS: Record<PermissionKey, string> = {
+  all_access: 'Full Access',
+  program: 'Program',
+  galeri: 'Galeri',
+  foto_homepage: 'Foto Homepage',
+  program_unggulan: 'Program Unggulan',
+  testimoni: 'Testimoni',
+  pengaturan: 'Pengaturan',
+}
+
+export interface AdminUser {
+  id: number
+  name: string
+  username: string
+  role: string
+  is_active?: boolean
+  permissions: PermissionKey[]
+  created_at?: string
+}
+
+export const isFullAccess = (user?: AdminUser | null): boolean =>
+  Boolean(user?.permissions?.includes('all_access'))
+
+export const hasPermission = (user: AdminUser | null | undefined, perm: PermissionKey): boolean => {
+  if (!user || !Array.isArray(user.permissions)) return false
+  if (user.permissions.includes('all_access')) return true
+  if (perm === 'all_access') return false
+  return user.permissions.includes(perm)
+}
+
+export const formatAccessLabel = (permissions?: PermissionKey[]): string => {
+  if (!permissions || permissions.length === 0) return 'Tanpa Akses'
+  if (permissions.includes('all_access')) return 'Full Access'
+  return permissions.map((p) => PERMISSION_LABELS[p] ?? p).join(', ')
+}
 
 export function getToken(): string | null {
   return localStorage.getItem('aora_token')
@@ -13,15 +67,22 @@ export function removeToken() {
 }
 export function getStoredUser(): AdminUser | null {
   const s = localStorage.getItem('aora_user')
-  return s ? JSON.parse(s) : null
+  if (!s) return null
+  try {
+    return JSON.parse(s)
+  } catch {
+    return null
+  }
 }
-function setStoredUser(u: object) { localStorage.setItem('aora_user', JSON.stringify(u)) }
-
-export interface AdminUser { id: number; name: string; email: string; role: string }
+export function setStoredUser(u: AdminUser) {
+  localStorage.setItem('aora_user', JSON.stringify(u))
+}
 
 async function request<T>(
-  method: string, path: string,
-  body?: object | FormData, isFormData = false
+  method: string,
+  path: string,
+  body?: object | FormData,
+  isFormData = false
 ): Promise<T> {
   const token = getToken()
   const headers: Record<string, string> = {}
@@ -33,11 +94,14 @@ async function request<T>(
     res = await fetch(`${BASE}${path}`, {
       method,
       headers,
-      body: isFormData ? (body as FormData)
-        : body ? JSON.stringify(body) : undefined,
+      body: isFormData
+        ? (body as FormData)
+        : body
+        ? JSON.stringify(body)
+        : undefined,
     })
-  } catch (err) {
-    throw new Error('Koneksi ke backend gagal. Pastikan backend server sudah berjalan.')
+  } catch {
+    throw new Error('Koneksi ke backend gagal. Pastikan server backend sudah berjalan.')
   }
 
   const contentType = res.headers.get('content-type')
@@ -46,8 +110,8 @@ async function request<T>(
   if (contentType && contentType.includes('application/json')) {
     try {
       json = await res.json()
-    } catch (e) {
-      throw new Error('Respons dari server tidak valid (gagal memproses format JSON).')
+    } catch {
+      throw new Error('Respons dari server tidak valid (format JSON rusak).')
     }
   } else {
     const text = await res.text().catch(() => '')
@@ -62,17 +126,33 @@ async function request<T>(
   }
 
   if (!res.ok) {
-    throw new Error(json?.message || 'Request gagal')
+    // Tampilkan pesan validasi rinci bila backend mengembalikan errors map
+    if (json?.errors && typeof json.errors === 'object') {
+      const firstErr = Object.values(json.errors).flat()[0]
+      if (typeof firstErr === 'string' && firstErr.trim()) {
+        throw new Error(firstErr)
+      }
+    }
+    throw new Error(json?.message || 'Permintaan gagal')
   }
   return json
 }
 
 // ─── Auth ────────────────────────────────────────────────────
 export const authApi = {
-  async login(email: string, password: string) {
-    const data = await request<{ data: { token: string; user: AdminUser } }>('POST', '/auth/login', { email, password })
+  async login(username: string, password: string) {
+    const data = await request<{ data: { token: string; user: AdminUser } }>(
+      'POST',
+      '/auth/login',
+      { username, password }
+    )
     setToken(data.data.token)
     setStoredUser(data.data.user)
+    return data.data
+  },
+  async me() {
+    const data = await request<{ data: AdminUser }>('GET', '/auth/me')
+    setStoredUser(data.data)
     return data.data
   },
   async logout() {
@@ -83,18 +163,58 @@ export const authApi = {
   isLoggedIn: () => !!getToken(),
 }
 
+// ─── Dashboard & Manajemen Akun ──────────────────────────────
+export interface DashboardStats {
+  programs: { total: number; active: number; inactive: number }
+  galleries: { total: number }
+  users?: { total: number; active: number }
+  accounts?: AdminUser[]
+}
+
+export const dashboardApi = {
+  async getStats() {
+    const res = await request<{ data: DashboardStats }>('GET', '/dashboard/stats')
+    return res.data
+  },
+  async getUsers() {
+    const res = await request<{ data: AdminUser[] }>('GET', '/dashboard/users')
+    return res.data
+  },
+  async createUser(payload: { username: string; name?: string; password: string; permissions: PermissionKey[] }) {
+    const res = await request<{ data: AdminUser; message: string }>('POST', '/dashboard/users', payload)
+    return res
+  },
+  async updateUser(id: number, payload: { username?: string; name?: string; password?: string; permissions?: PermissionKey[]; is_active?: boolean }) {
+    const res = await request<{ data: AdminUser; message: string }>('PUT', `/dashboard/users/${id}`, payload)
+    return res
+  },
+  async deleteUser(id: number) {
+    return request<{ message: string }>('DELETE', `/dashboard/users/${id}`)
+  },
+}
+
 // ─── Programs ───────────────────────────────────────────────
 export interface Program {
-  id: number; title: string; slug: string; description: string
-  duration: string | null; price: number; image_url: string | null
+  id: number
+  title: string
+  slug: string
+  description: string
+  duration: string | null
+  price: number
+  image_url: string | null
   program_type: 'intensif' | 'short_course' | 'reguler'
-  status: 'aktif' | 'tidak_aktif'; category_id: number | null
-  category_name: string | null; created_at: string
+  status: 'aktif' | 'tidak_aktif'
+  category_id: number | null
+  category_name: string | null
+  created_at: string
   schedules: ProgramSchedule[]
 }
 
 export interface ProgramSchedule {
   id?: number
+  schedule_date?: string | null
+  start_time?: string | null
+  end_time?: string | null
   day: string
   time: string
   note: string | null
@@ -118,9 +238,13 @@ export const programApi = {
 
 // ─── Gallery ────────────────────────────────────────────────
 export interface GalleryItem {
-  id: number; title: string; image_url: string
-  caption: string | null; category: string | null
-  program_title: string | null; created_at: string
+  id: number
+  title: string
+  image_url: string
+  caption: string | null
+  category: string | null
+  program_title: string | null
+  created_at: string
 }
 
 export const galleryApi = {
@@ -136,8 +260,7 @@ export const galleryApi = {
   async remove(id: number) { return request('DELETE', `/galleries/${id}`) },
 }
 
-// ─── Settings ───────────────────────────────────────────────
-// Homepage photos
+// ─── Homepage photos ────────────────────────────────────────
 export interface HomepagePhoto {
   id: number
   title: string
@@ -161,7 +284,7 @@ export const homepagePhotoApi = {
   async remove(id: number) { return request('DELETE', `/homepage-photos/${id}`) },
 }
 
-// Featured programs
+// ─── Featured programs ──────────────────────────────────────
 export interface FeaturedProgram {
   id: number
   title: string
@@ -187,7 +310,7 @@ export const featuredProgramApi = {
   async remove(id: number) { return request('DELETE', `/featured-programs/${id}`) },
 }
 
-// Testimonials
+// ─── Testimonials ───────────────────────────────────────────
 export interface Testimonial {
   id: number
   alumni_name: string
@@ -213,11 +336,71 @@ export const testimonialApi = {
   async remove(id: number) { return request('DELETE', `/testimonials/${id}`) },
 }
 
+// ─── Settings & Editable Public Copy (A5) ───────────────────
 export interface SiteSettings {
-  site_name: string; tagline: string; address: string; phone: string
-  email: string; instagram: string; facebook: string; youtube: string; tiktok: string
-  maps_url: string; operational_hours: string
-  logo_url: string | null; about_text: string
+  site_name: string
+  tagline: string
+  address: string
+  phone: string
+  email: string
+  instagram: string
+  facebook: string
+  youtube: string
+  tiktok: string
+  maps_url: string
+  operational_hours: string
+  logo_url: string | null
+  about_text: string
+
+  // Beranda
+  home_hero_eyebrow: string
+  home_about_badge: string
+  home_about_title: string
+  home_about_subtext: string
+  home_featured_badge: string
+  home_featured_title: string
+  home_testi_badge: string
+  home_testi_title: string
+  home_cta_title: string
+  home_cta_desc: string
+
+  // Profil
+  profil_hero_title: string
+  profil_hero_desc: string
+  profil_about_badge: string
+  profil_about_title: string
+  profil_visimisi_badge: string
+  profil_visimisi_title: string
+  profil_visi_text: string
+  profil_why_badge: string
+  profil_why_title: string
+
+  // Program
+  program_hero_badge: string
+  program_hero_title: string
+  program_hero_desc: string
+  program_types_badge: string
+  program_types_title: string
+  program_types_desc: string
+  program_type_intensif_title: string
+  program_type_intensif_desc: string
+  program_type_short_course_title: string
+  program_type_short_course_desc: string
+  program_type_reguler_title: string
+  program_type_reguler_desc: string
+
+  // Galeri
+  galeri_hero_badge: string
+  galeri_hero_title: string
+  galeri_hero_desc: string
+  galeri_cat_heading: string
+
+  // Kontak
+  kontak_hero_badge: string
+  kontak_hero_title: string
+  kontak_hero_desc: string
+  kontak_cta_title: string
+  kontak_cta_desc: string
 }
 
 export const settingsApi = {

@@ -106,17 +106,17 @@ export function AdminFeaturedPrograms() {
       )}
 
       <div className="grid sm:grid-cols-2 gap-5 mb-8">
-        <div className="bg-[#0A1F44] text-white rounded-2xl p-6">
-          <p className="text-white/60 text-xs uppercase tracking-widest mb-3" style={{ fontWeight: 800 }}>Total Program Unggulan</p>
-          <p style={{ fontWeight: 900, fontSize: 48, letterSpacing: '-0.04em', lineHeight: 1 }}>{items.length}</p>
+        <div className="aora-card rounded-2xl p-6">
+          <p className="aora-card-muted text-xs uppercase tracking-widest mb-3" style={{ fontWeight: 800 }}>Total Program Unggulan</p>
+          <p className="aora-card-title tabular-nums" style={{ fontWeight: 900, fontSize: 48, letterSpacing: '-0.04em', lineHeight: 1 }}>{items.length}</p>
         </div>
-        <div className="bg-white border border-[#0A1F44]/5 rounded-2xl p-6 flex items-center gap-4">
-          <div className="w-12 h-12 bg-[#0A1F44] rounded-xl flex items-center justify-center shrink-0">
-            <Star className="w-6 h-6 text-white" />
+        <div className="aora-card rounded-2xl p-6 flex items-center gap-4">
+          <div className="aora-card-icon-red w-12 h-12 rounded-xl flex items-center justify-center shrink-0">
+            <Star className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[#0A1F44]" style={{ fontWeight: 800 }}>Kartu Program di Home</p>
-            <p className="text-[#0A1F44]/50 text-sm mt-0.5">Program aktif akan tampil di bagian Program Unggulan halaman Home.</p>
+            <p className="aora-card-title" style={{ fontWeight: 800 }}>Kartu Program di Home</p>
+            <p className="aora-card-muted text-sm mt-0.5">Program aktif akan tampil di bagian Program Unggulan halaman Home.</p>
           </div>
         </div>
       </div>
@@ -226,27 +226,27 @@ export function AdminFeaturedPrograms() {
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
           {items.map(item => (
-            <div key={item.id} className={`group rounded-2xl overflow-hidden border ${item.accent ? 'bg-[#0A1F44] text-white border-[#0A1F44]' : 'bg-white text-[#0A1F44] border-[#0A1F44]/5'}`}>
-              <div className="aspect-[4/3] overflow-hidden bg-[#F7F7F9] relative">
+            <div key={item.id} className="aora-card group rounded-2xl overflow-hidden">
+              <div className="aspect-[4/3] overflow-hidden bg-[#F4F6FA] relative">
                 <img src={item.image_url} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                 <div className="absolute top-2 right-2 flex gap-1.5">
-                  <button onClick={() => openEdit(item)} className="w-8 h-8 rounded-lg bg-white/95 text-[#0A1F44] flex items-center justify-center shadow-md">
+                  <button type="button" onClick={() => openEdit(item)} aria-label={`Edit ${item.title}`} className="w-8 h-8 rounded-lg bg-white/95 text-[#0A1F44] flex items-center justify-center shadow-md">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
-                  <button onClick={() => setDeleteConfirm(item)} className="w-8 h-8 rounded-lg bg-[#E63946] text-white flex items-center justify-center shadow-md">
+                  <button type="button" onClick={() => setDeleteConfirm(item)} aria-label={`Hapus ${item.title}`} className="w-8 h-8 rounded-lg bg-[#E63946] text-white flex items-center justify-center shadow-md">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
               <div className="p-5">
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className={`text-[10px] px-2 py-1 rounded-full ${item.status === 'aktif' ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'}`} style={{ fontWeight: 800 }}>
+                  <span className={`text-[10px] px-2 py-1 rounded-full ${item.status === 'aktif' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'}`} style={{ fontWeight: 800 }}>
                     {item.status === 'aktif' ? 'Aktif' : 'Nonaktif'}
                   </span>
-                  <span className={item.accent ? 'text-white/45 text-xs' : 'text-[#0A1F44]/40 text-xs'}>Urutan {item.sort_order}</span>
+                  <span className="aora-card-muted text-xs">Urutan {item.sort_order}</span>
                 </div>
-                <p className={item.accent ? 'text-white' : 'text-[#0A1F44]'} style={{ fontWeight: 900, fontSize: 18 }}>{item.title}</p>
-                <p className={`mt-2 text-sm leading-relaxed ${item.accent ? 'text-white/65' : 'text-[#0A1F44]/60'}`}>{item.description}</p>
+                <p className="aora-card-title" style={{ fontWeight: 900, fontSize: 18 }}>{item.title}</p>
+                <p className="aora-card-muted mt-2 text-sm leading-relaxed">{item.description}</p>
               </div>
             </div>
           ))}

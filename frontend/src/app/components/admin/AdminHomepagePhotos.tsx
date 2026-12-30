@@ -97,17 +97,17 @@ export function AdminHomepagePhotos() {
       )}
 
       <div className="grid sm:grid-cols-2 gap-5 mb-8">
-        <div className="bg-[#0A1F44] text-white rounded-2xl p-6">
-          <p className="text-white/60 text-xs uppercase tracking-widest mb-3" style={{ fontWeight: 800 }}>Total Foto Homepage</p>
-          <p style={{ fontWeight: 900, fontSize: 48, letterSpacing: '-0.04em', lineHeight: 1 }}>{items.length}</p>
+        <div className="aora-card rounded-2xl p-6">
+          <p className="aora-card-muted text-xs uppercase tracking-widest mb-3" style={{ fontWeight: 800 }}>Total Foto Homepage</p>
+          <p className="aora-card-title tabular-nums" style={{ fontWeight: 900, fontSize: 48, letterSpacing: '-0.04em', lineHeight: 1 }}>{items.length}</p>
         </div>
-        <div className="bg-white border border-[#0A1F44]/5 rounded-2xl p-6 flex items-center gap-4">
-          <div className="w-12 h-12 bg-[#0A1F44] rounded-xl flex items-center justify-center shrink-0">
-            <ImageIcon className="w-6 h-6 text-white" />
+        <div className="aora-card rounded-2xl p-6 flex items-center gap-4">
+          <div className="aora-card-icon-red w-12 h-12 rounded-xl flex items-center justify-center shrink-0">
+            <ImageIcon className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[#0A1F44]" style={{ fontWeight: 800 }}>Animasi Foto Home</p>
-            <p className="text-[#0A1F44]/50 text-sm mt-0.5">Foto aktif akan muncul bergantian di animasi halaman Home.</p>
+            <p className="aora-card-title" style={{ fontWeight: 800 }}>Animasi Foto Home</p>
+            <p className="aora-card-muted text-sm mt-0.5">Foto aktif akan muncul bergantian di animasi halaman Home.</p>
           </div>
         </div>
       </div>
@@ -208,18 +208,18 @@ export function AdminHomepagePhotos() {
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {items.map(item => (
-            <div key={item.id} className="group relative bg-white rounded-2xl overflow-hidden border border-[#0A1F44]/5">
-              <div className="aspect-square overflow-hidden bg-[#F7F7F9]">
+            <div key={item.id} className="aora-card group relative rounded-2xl overflow-hidden">
+              <div className="aspect-square overflow-hidden bg-[#F4F6FA]">
                 <img src={item.image_url} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
               </div>
               <div className="p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[#0A1F44] text-sm truncate" style={{ fontWeight: 800 }}>{item.title}</p>
-                  <span className={`text-[10px] px-2 py-1 rounded-full ${item.status === 'aktif' ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'}`} style={{ fontWeight: 800 }}>
+                  <p className="aora-card-title text-sm truncate" style={{ fontWeight: 800 }}>{item.title}</p>
+                  <span className={`text-[10px] px-2 py-1 rounded-full ${item.status === 'aktif' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'}`} style={{ fontWeight: 800 }}>
                     {item.status === 'aktif' ? 'Aktif' : 'Nonaktif'}
                   </span>
                 </div>
-                <p className="text-[#0A1F44]/40 text-xs mt-0.5">Urutan {item.sort_order}</p>
+                <p className="aora-card-muted text-xs mt-0.5">Urutan {item.sort_order}</p>
               </div>
               <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                 <button onClick={() => openEdit(item)} className="w-8 h-8 rounded-lg bg-white/95 text-[#0A1F44] flex items-center justify-center shadow-md">

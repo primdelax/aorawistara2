@@ -1,6 +1,13 @@
-// src/app/components/AdminPage.tsx — VERSI DIPERBAIKI LENGKAP
-import { useState, useEffect } from 'react'
-import { authApi } from '../lib/api'
+// src/app/components/AdminPage.tsx
+import { useState, useEffect, useMemo } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
+import {
+  authApi,
+  hasPermission,
+  formatAccessLabel,
+  type AdminUser,
+  type PermissionKey,
+} from '../lib/api'
 import { AdminLogin } from './admin/AdminLogin'
 import { AdminDashboard } from './admin/AdminDashboard'
 import { AdminProgram } from './admin/AdminProgram'
@@ -10,134 +17,286 @@ import { AdminFeaturedPrograms } from './admin/AdminFeaturedPrograms'
 import { AdminTestimonials } from './admin/AdminTestimonials'
 import { AdminPengaturan } from './admin/AdminPengaturan'
 import { Logo } from './Logo'
-import { LayoutDashboard, BookOpen, Image as ImageIcon, Settings, LogOut, Bell, ArrowLeft, Images, Star, MessageSquareQuote } from 'lucide-react'
+import {
+  LayoutDashboard,
+  BookOpen,
+  Image as ImageIcon,
+  Settings,
+  LogOut,
+  ArrowLeft,
+  Images,
+  Star,
+  MessageSquareQuote,
+  Menu,
+  X,
+} from 'lucide-react'
 
-type MenuKey = 'dashboard' | 'program' | 'foto_homepage' | 'program_unggulan' | 'testimoni' | 'galeri' | 'pengaturan'
+type MenuKey =
+  | 'dashboard'
+  | 'program'
+  | 'foto_homepage'
+  | 'program_unggulan'
+  | 'testimoni'
+  | 'galeri'
+  | 'pengaturan'
 
-const MENU: { key: MenuKey; label: string; icon: typeof LayoutDashboard; sub: string }[] = [
-  { key: 'dashboard',   label: 'Dashboard',    icon: LayoutDashboard, sub: 'Ringkasan data' },
-  { key: 'program',     label: 'Program',       icon: BookOpen,        sub: 'Kelola program pelatihan' },
-  { key: 'foto_homepage', label: 'Foto Homepage', icon: Images,        sub: 'Kelola animasi foto Home' },
-  { key: 'program_unggulan', label: 'Program Unggulan', icon: Star,    sub: 'Kelola kartu unggulan Home' },
-  { key: 'testimoni', label: 'Testimoni', icon: MessageSquareQuote,     sub: 'Kelola testimoni alumni' },
-  { key: 'galeri',      label: 'Galeri',        icon: ImageIcon,       sub: 'Upload & kelola foto' },
-  { key: 'pengaturan',  label: 'Pengaturan',    icon: Settings,        sub: 'Setting website' },
+interface MenuItem {
+  key: MenuKey
+  label: string
+  icon: typeof LayoutDashboard
+  sub: string
+  perm?: PermissionKey
+}
+
+const MENU: MenuItem[] = [
+  { key: 'dashboard',        label: 'Dashboard',        icon: LayoutDashboard,    sub: 'Ringkasan data' },
+  { key: 'program',          label: 'Program',          icon: BookOpen,           sub: 'Kelola program & jadwal', perm: 'program' },
+  { key: 'foto_homepage',    label: 'Foto Homepage',    icon: Images,             sub: 'Kelola animasi foto Home', perm: 'foto_homepage' },
+  { key: 'program_unggulan', label: 'Program Unggulan', icon: Star,               sub: 'Kelola kartu unggulan Home', perm: 'program_unggulan' },
+  { key: 'testimoni',        label: 'Testimoni',        icon: MessageSquareQuote, sub: 'Kelola testimoni alumni', perm: 'testimoni' },
+  { key: 'galeri',           label: 'Galeri',           icon: ImageIcon,          sub: 'Upload & kelola foto', perm: 'galeri' },
+  { key: 'pengaturan',       label: 'Pengaturan',       icon: Settings,           sub: 'Konten web & akun', perm: 'pengaturan' },
 ]
 
 const TITLES: Record<MenuKey, string> = {
-  dashboard:  'Dashboard',
-  program:    'Manajemen Program',
-  foto_homepage: 'Foto Homepage',
+  dashboard:        'Dashboard',
+  program:          'Manajemen Program',
+  foto_homepage:    'Foto Homepage',
   program_unggulan: 'Program Unggulan',
-  testimoni: 'Testimoni Alumni',
-  galeri:     'Manajemen Galeri',
-  pengaturan: 'Pengaturan Website',
+  testimoni:        'Testimoni Alumni',
+  galeri:           'Manajemen Galeri',
+  pengaturan:       'Pengaturan Website',
 }
 
 const SUBS: Record<MenuKey, string> = {
-  dashboard:  'Statistik dan ringkasan data website',
-  program:    'Tambah, edit, dan hapus program pelatihan',
-  foto_homepage: 'Tambah, edit, dan hapus foto animasi homepage',
-  program_unggulan: 'Tambah, edit, dan hapus program unggulan homepage',
-  testimoni: 'Tambah, edit, dan hapus testimoni alumni homepage',
-  galeri:     'Upload, edit, dan hapus foto galeri',
-  pengaturan: 'Konfigurasi nama website, kontak, dan media sosial',
+  dashboard:        'Statistik dan ringkasan website',
+  program:          'Tambah, ubah, dan hapus program serta jadwal',
+  foto_homepage:    'Kelola foto animasi slideshow Beranda',
+  program_unggulan: 'Kelola kartu program unggulan Beranda',
+  testimoni:        'Kelola testimoni alumni Beranda',
+  galeri:           'Upload, ubah, dan hapus foto galeri publik',
+  pengaturan:       'Konfigurasi teks halaman, kontak, dan akun admin',
 }
 
 export function AdminPage({ onExit }: { onExit: () => void }) {
+  const reduceMotion = useReducedMotion()
   const [loggedIn, setLoggedIn] = useState(false)
   const [active, setActive] = useState<MenuKey>('dashboard')
-  const [user, setUser] = useState(authApi.getUser())
+  const [user, setUser] = useState<AdminUser | null>(authApi.getUser())
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   useEffect(() => {
-    if (authApi.isLoggedIn()) { setLoggedIn(true); setUser(authApi.getUser()) }
+    if (!authApi.isLoggedIn()) return
+    setLoggedIn(true)
+    setUser(authApi.getUser())
+    authApi
+      .me()
+      .then((fresh) => setUser(fresh))
+      .catch(() => {
+        authApi.logout()
+        setLoggedIn(false)
+        setUser(null)
+      })
   }, [])
 
-  const handleLogin = () => { setLoggedIn(true); setUser(authApi.getUser()) }
+  const visibleMenu = useMemo(
+    () => MENU.filter((item) => !item.perm || hasPermission(user, item.perm)),
+    [user]
+  )
+
+  useEffect(() => {
+    if (!visibleMenu.some((m) => m.key === active)) {
+      setActive('dashboard')
+    }
+  }, [visibleMenu, active])
+
+  const handleLogin = () => {
+    setUser(authApi.getUser())
+    setActive('dashboard')
+    setLoggedIn(true)
+  }
 
   const handleLogout = async () => {
     await authApi.logout()
     setLoggedIn(false)
+    setUser(null)
     onExit()
+  }
+
+  const selectMenu = (key: MenuKey) => {
+    setActive(key)
+    setSidebarOpen(false)
   }
 
   if (!loggedIn) return <AdminLogin onLogin={handleLogin} onBack={onExit} />
 
-  return (
-    <div className="min-h-screen bg-[#F7F7F9] flex">
-      <aside className="w-64 bg-[#0A1F44] text-white flex flex-col shrink-0 sticky top-0 h-screen">
-        <div className="p-6 border-b border-white/10">
-          <div className="bg-white inline-block px-3 py-2 rounded-xl"><Logo className="h-10" /></div>
-          <p className="mt-3 text-white/40 text-xs uppercase tracking-widest" style={{ fontWeight: 800 }}>Admin Panel</p>
-        </div>
-        <nav className="flex-1 p-3 overflow-y-auto">
-          {MENU.map(m => {
-            const Icon = m.icon
-            const on = active === m.key
-            return (
-              <button key={m.key} onClick={() => setActive(m.key)}
-                className={"w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all mb-1 text-left " + (on ? "bg-[#E63946] text-white shadow-lg shadow-[#E63946]/30" : "text-white/70 hover:bg-white/5 hover:text-white")}
-                style={{ fontWeight: 700 }}>
-                <Icon className="w-5 h-5 shrink-0" />
-                <div>
-                  <div className="text-sm">{m.label}</div>
-                  {on && <div className="text-white/60 text-xs mt-0.5" style={{ fontWeight: 400 }}>{m.sub}</div>}
-                </div>
-              </button>
-            )
-          })}
-        </nav>
-        <div className="p-3 border-t border-white/10">
-          <div className="px-4 py-3 mb-1">
-            <p className="text-white text-sm truncate" style={{ fontWeight: 700 }}>{user?.name ?? 'Admin'}</p>
-            <p className="text-white/40 text-xs truncate">{user?.email}</p>
+  const accessLabel = formatAccessLabel(user?.permissions)
+
+  const sidebarContent = (
+    <>
+      <div className="p-6 border-b border-white/10 flex items-center justify-between gap-3">
+        <div>
+          <div className="bg-white inline-block px-3 py-2 rounded-xl">
+            <Logo className="h-9" />
           </div>
-          <button onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white transition-colors"
-            style={{ fontWeight: 700 }}>
-            <LogOut className="w-5 h-5" /><span className="text-sm">Keluar</span>
-          </button>
+          <p className="mt-3 text-white/50 text-[11px] uppercase tracking-widest" style={{ fontWeight: 800 }}>
+            Admin Panel
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(false)}
+          aria-label="Tutup menu admin"
+          className="lg:hidden w-9 h-9 rounded-xl bg-white/10 text-white flex items-center justify-center"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      <nav className="flex-1 p-3 overflow-y-auto" aria-label="Menu panel admin">
+        {visibleMenu.map((m) => {
+          const Icon = m.icon
+          const on = active === m.key
+          return (
+            <button
+              key={m.key}
+              type="button"
+              onClick={() => selectMenu(m.key)}
+              aria-current={on ? 'page' : undefined}
+              className={
+                'w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all mb-1 text-left ' +
+                (on
+                  ? 'bg-[#E63946] text-white shadow-lg shadow-[#E63946]/30'
+                  : 'text-white/75 hover:bg-white/10 hover:text-white')
+              }
+              style={{ fontWeight: 700 }}
+            >
+              <Icon className="w-5 h-5 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-sm truncate">{m.label}</div>
+                {on && (
+                  <div className="text-white/80 text-xs mt-0.5 truncate" style={{ fontWeight: 400 }}>
+                    {m.sub}
+                  </div>
+                )}
+              </div>
+            </button>
+          )
+        })}
+      </nav>
+
+      <div className="p-3 border-t border-white/10">
+        <div className="px-4 py-3 mb-1 rounded-xl bg-white/5">
+          <p className="text-white text-sm truncate" style={{ fontWeight: 800 }}>
+            {user?.username ?? user?.name ?? 'Admin'}
+          </p>
+          <p className="text-white/60 text-xs truncate mt-0.5">{accessLabel}</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-white/75 hover:bg-white/10 hover:text-white transition-colors"
+          style={{ fontWeight: 700 }}
+        >
+          <LogOut className="w-5 h-5" />
+          <span className="text-sm">Keluar</span>
+        </button>
+      </div>
+    </>
+  )
+
+  return (
+    <div className="min-h-screen bg-[#F4F6FA] flex">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex w-64 bg-[#0A1F44] text-white flex-col shrink-0 sticky top-0 h-screen">
+        {sidebarContent}
       </aside>
 
+      {/* Mobile Drawer */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+            onClick={() => setSidebarOpen(false)}
+          />
+          <aside className="relative w-72 max-w-[82vw] bg-[#0A1F44] text-white flex flex-col h-full shadow-2xl">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
       <main className="flex-1 min-w-0 flex flex-col">
-        <header className="h-20 bg-white border-b border-[#0A1F44]/10 flex items-center justify-between px-8 sticky top-0 z-10">
-          <div className="flex items-center gap-4">
-            <button onClick={onExit}
-              className="flex items-center gap-1.5 text-[#0A1F44]/65 hover:text-[#E63946] transition-colors cursor-pointer"
+        <header className="min-h-20 py-3 bg-white border-b border-[#0A1F44]/10 flex items-center justify-between px-4 sm:px-8 sticky top-0 z-20 gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Buka menu admin"
+              className="lg:hidden w-10 h-10 rounded-xl bg-[#F4F6FA] flex items-center justify-center text-[#0A1F44] shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={onExit}
+              className="flex items-center gap-1.5 text-[#0A1F44]/70 hover:text-[#E63946] transition-colors shrink-0"
               style={{ fontWeight: 700, fontSize: 14 }}
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Kembali</span>
+              <span className="hidden sm:inline">Kembali ke Web</span>
             </button>
-            <div className="h-8 w-px bg-[#0A1F44]/10"></div>
-            <div>
-              <p className="text-[#0A1F44]/40 text-xs uppercase tracking-widest" style={{ fontWeight: 800 }}>{SUBS[active]}</p>
-              <h1 className="text-[#0A1F44]" style={{ fontWeight: 900, fontSize: 22, letterSpacing: '-0.02em' }}>{TITLES[active]}</h1>
+            <div className="h-8 w-px bg-[#0A1F44]/10 shrink-0 hidden sm:block" />
+            <div className="min-w-0">
+              <p
+                className="text-[#0A1F44]/50 text-[10px] sm:text-xs uppercase tracking-widest truncate"
+                style={{ fontWeight: 800 }}
+              >
+                {SUBS[active]}
+              </p>
+              <h1
+                className="text-[#0A1F44] truncate"
+                style={{ fontWeight: 900, fontSize: 'clamp(18px, 2.2vw, 22px)', letterSpacing: '-0.02em' }}
+              >
+                {TITLES[active]}
+              </h1>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <button className="w-10 h-10 rounded-full bg-[#F7F7F9] flex items-center justify-center text-[#0A1F44]"><Bell className="w-5 h-5" /></button>
-            <div className="flex items-center gap-3 pl-3 border-l border-[#0A1F44]/10">
-              <div className="w-10 h-10 rounded-full bg-[#E63946] text-white flex items-center justify-center" style={{ fontWeight: 900, fontSize: 16 }}>
-                {(user?.name?.[0] ?? 'A').toUpperCase()}
+
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-3">
+              <div
+                className="w-10 h-10 rounded-full bg-[#E63946] text-white flex items-center justify-center shrink-0"
+                style={{ fontWeight: 900, fontSize: 16 }}
+              >
+                {((user?.username || user?.name || 'A')[0]).toUpperCase()}
               </div>
-              <div>
-                <p className="text-[#0A1F44] text-sm" style={{ fontWeight: 800 }}>{user?.name ?? 'Admin'}</p>
-                <p className="text-[#0A1F44]/50 text-xs capitalize">{user?.role ?? 'admin'}</p>
+              <div className="hidden sm:block text-right">
+                <p className="text-[#0A1F44] text-sm leading-tight" style={{ fontWeight: 800 }}>
+                  {user?.username ?? user?.name ?? 'Admin'}
+                </p>
+                <p className="text-[#0A1F44]/55 text-xs leading-tight mt-0.5">{accessLabel}</p>
               </div>
             </div>
           </div>
         </header>
-        <div className="flex-1 p-8">
-          {active === 'dashboard'  && <AdminDashboard />}
-          {active === 'program'    && <AdminProgram />}
-          {active === 'foto_homepage' && <AdminHomepagePhotos />}
-          {active === 'program_unggulan' && <AdminFeaturedPrograms />}
-          {active === 'testimoni' && <AdminTestimonials />}
-          {active === 'galeri'     && <AdminGaleri />}
-          {active === 'pengaturan' && <AdminPengaturan />}
-        </div>
+
+        <motion.div
+          key={active}
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="flex-1 p-4 sm:p-8"
+        >
+          {active === 'dashboard' && <AdminDashboard user={user} onNavigate={(k) => setActive(k as MenuKey)} />}
+          {active === 'program' && hasPermission(user, 'program') && <AdminProgram />}
+          {active === 'foto_homepage' && hasPermission(user, 'foto_homepage') && <AdminHomepagePhotos />}
+          {active === 'program_unggulan' && hasPermission(user, 'program_unggulan') && <AdminFeaturedPrograms />}
+          {active === 'testimoni' && hasPermission(user, 'testimoni') && <AdminTestimonials />}
+          {active === 'galeri' && hasPermission(user, 'galeri') && <AdminGaleri />}
+          {active === 'pengaturan' && hasPermission(user, 'pengaturan') && (
+            <AdminPengaturan currentUser={user} onCurrentUserUpdated={(u) => setUser(u)} />
+          )}
+        </motion.div>
       </main>
     </div>
   )

@@ -108,17 +108,17 @@ export function AdminTestimonials() {
       )}
 
       <div className="grid sm:grid-cols-2 gap-5 mb-8">
-        <div className="bg-[#0A1F44] text-white rounded-2xl p-6">
-          <p className="text-white/60 text-xs uppercase tracking-widest mb-3" style={{ fontWeight: 800 }}>Total Testimoni</p>
-          <p style={{ fontWeight: 900, fontSize: 48, letterSpacing: '-0.04em', lineHeight: 1 }}>{items.length}</p>
+        <div className="aora-card rounded-2xl p-6">
+          <p className="aora-card-muted text-xs uppercase tracking-widest mb-3" style={{ fontWeight: 800 }}>Total Testimoni</p>
+          <p className="aora-card-title tabular-nums" style={{ fontWeight: 900, fontSize: 48, letterSpacing: '-0.04em', lineHeight: 1 }}>{items.length}</p>
         </div>
-        <div className="bg-white border border-[#0A1F44]/5 rounded-2xl p-6 flex items-center gap-4">
-          <div className="w-12 h-12 bg-[#0A1F44] rounded-xl flex items-center justify-center shrink-0">
-            <MessageSquareQuote className="w-6 h-6 text-white" />
+        <div className="aora-card rounded-2xl p-6 flex items-center gap-4">
+          <div className="aora-card-icon-red w-12 h-12 rounded-xl flex items-center justify-center shrink-0">
+            <MessageSquareQuote className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-[#0A1F44]" style={{ fontWeight: 800 }}>Alumni di Home</p>
-            <p className="text-[#0A1F44]/50 text-sm mt-0.5">Testimoni aktif akan tampil di bagian Apa Kata Mereka halaman Home.</p>
+            <p className="aora-card-title" style={{ fontWeight: 800 }}>Alumni di Home</p>
+            <p className="aora-card-muted text-sm mt-0.5">Testimoni aktif akan tampil di bagian Apa Kata Mereka halaman Home.</p>
           </div>
         </div>
       </div>
@@ -225,26 +225,26 @@ export function AdminTestimonials() {
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
           {items.map(item => (
-            <div key={item.id} className="group bg-white rounded-2xl overflow-hidden border border-[#0A1F44]/5">
+            <div key={item.id} className="aora-card group rounded-2xl overflow-hidden">
               <div className="p-5 flex gap-4">
-                <img src={item.image_url} alt={item.alumni_name} className="w-20 h-20 rounded-full object-cover border-4 border-[#F7F7F9]" />
+                <img src={item.image_url} alt={item.alumni_name} className="w-20 h-20 rounded-full object-cover border-4 border-white shadow-sm shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`text-[10px] px-2 py-1 rounded-full ${item.status === 'aktif' ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'}`} style={{ fontWeight: 800 }}>
+                    <span className={`text-[10px] px-2 py-1 rounded-full ${item.status === 'aktif' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'}`} style={{ fontWeight: 800 }}>
                       {item.status === 'aktif' ? 'Aktif' : 'Nonaktif'}
                     </span>
-                    <span className="text-[#0A1F44]/40 text-xs">Urutan {item.sort_order}</span>
+                    <span className="aora-card-muted text-xs">Urutan {item.sort_order}</span>
                   </div>
-                  <p className="text-[#0A1F44] mt-2 truncate" style={{ fontWeight: 900, fontSize: 18 }}>{item.alumni_name}</p>
-                  <p className="text-[#E63946] text-xs truncate" style={{ fontWeight: 800 }}>{item.profile}</p>
+                  <p className="aora-card-title mt-2 truncate" style={{ fontWeight: 900, fontSize: 18 }}>{item.alumni_name}</p>
+                  <p className="aora-card-accent text-xs truncate" style={{ fontWeight: 800 }}>{item.profile}</p>
                 </div>
               </div>
-              <p className="px-5 pb-5 text-sm leading-relaxed text-[#0A1F44]/65">"{item.comment}"</p>
+              <p className="aora-card-muted px-5 pb-5 text-sm leading-relaxed">"{item.comment}"</p>
               <div className="px-5 pb-5 flex gap-2">
-                <button onClick={() => openEdit(item)} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#F7F7F9] text-[#0A1F44] py-3 text-sm" style={{ fontWeight: 800 }}>
+                <button type="button" onClick={() => openEdit(item)} className="aora-card-btn-soft flex-1 inline-flex items-center justify-center gap-2 rounded-xl border py-3 text-sm" style={{ fontWeight: 800 }}>
                   <Pencil className="w-4 h-4" /> Edit
                 </button>
-                <button onClick={() => setDeleteConfirm(item)} className="w-12 rounded-xl bg-[#E63946] text-white flex items-center justify-center">
+                <button type="button" onClick={() => setDeleteConfirm(item)} aria-label={`Hapus ${item.alumni_name}`} className="w-12 rounded-xl bg-[#E63946] text-white flex items-center justify-center hover:bg-[#c42d3a] transition-colors">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>

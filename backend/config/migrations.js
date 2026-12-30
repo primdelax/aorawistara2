@@ -1,30 +1,14 @@
 // ================================================
-// Pemeriksaan skema PostgreSQL (Supabase) saat backend start.
+// Pemeriksaan & migrasi skema PostgreSQL (Supabase) yang idempoten.
 //
-// AMAN untuk database yang skemanya SUDAH ada dan berisi data nyata:
-// - Semua CREATE TABLE memakai IF NOT EXISTS (tidak menghapus apa pun).
-// - Baris bawaan hanya ditambah bila belum ada (ON CONFLICT DO NOTHING),
-//   data yang sudah diubah admin tidak ditimpa.
-// - Tidak ada DROP / TRUNCATE / DELETE di file ini.
+// AMAN untuk database berisi data nyata:
+// - Semua CREATE TABLE / ADD COLUMN memakai IF NOT EXISTS.
+// - Tidak menghapus kolom atau data konten lama.
+// - Migrasi satu-kali (seperti penetapan awal Full Access) dilindungi flag di settings.
 // ================================================
 
 const { pool } = require("./database");
-
-const DEFAULT_SETTINGS = {
-  site_name: "Aora",
-  tagline: "Lembaga Kursus",
-  address: "Jl Tambak Medokan Ayu 6-C/56B",
-  phone: "0822 2591 6619 (pak hari)",
-  email: "info@aora.id",
-  instagram: "https://instagram.com/aora",
-  facebook: "https://facebook.com/aora",
-  youtube: "https://youtube.com/@aora",
-  tiktok: "https://tiktok.com/@aora",
-  maps_url: "https://share.google/SVdjuvR7RWXbMcyMe",
-  operational_hours: "Senin-Jumat 10.00-17.00",
-  logo_url: "",
-  about_text: "Aora adalah Lembaga Kursus yang membentuk individu berdaya saing melalui kombinasi lifeskill praktis dan ekspresi seni.",
-};
+const { DEFAULT_SETTINGS } = require("./siteContentDefaults");
 
 const hasColumn = async (tableName, columnName) => {
   const [rows] = await pool.query(
@@ -36,8 +20,6 @@ const hasColumn = async (tableName, columnName) => {
   return rows.length > 0;
 };
 
-// Setelah menyisipkan baris ber-id eksplisit (1, 2, 3, ...), majukan
-// sequence id agar INSERT berikutnya tidak bentrok primary key.
 const syncSequence = async (tableName) => {
   await pool.query(
     `SELECT setval(
@@ -47,6 +29,88 @@ const syncSequence = async (tableName) => {
      )`,
     [tableName]
   );
+};
+
+const slugifyUsername = (raw) => {
+  const base = String(raw || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, "")
+    .slice(0, 26);
+  return base.length >= 3 ? base : `admin${base || "user"}`;
+};
+
+const parseLegacyTimeRange = (raw) => {
+  if (!raw || typeof raw !== "string") return null;
+  const match = raw.match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/);
+  if (!match) return null;
+  const sh = Number(match[1]);
+  const sm = Number(match[2]);
+  const eh = Number(match[3]);
+  const em = Number(match[4]);
+  if (sh > 23 || eh > 23 || sm > 59 || em > 59) return null;
+  const pad = (n) => String(n).padStart(2, "0");
+  return {
+    start: `${pad(sh)}:${pad(sm)}`,
+    end: `${pad(eh)}:${pad(em)}`,
+  };
+};
+
+const ensureUsersUsernameAndPermissions = async () => {
+  if (!(await hasColumn("users", "username"))) {
+    await pool.query("ALTER TABLE users ADD COLUMN username TEXT");
+  }
+
+  // Isi username HANYA untuk baris yang masih kosong; biarkan username yang sudah terisi.
+  const [users] = await pool.query(
+    "SELECT id, name, username FROM users ORDER BY id ASC"
+  );
+  const used = new Set(
+    users
+      .filter((u) => u.username && String(u.username).trim() !== "")
+      .map((u) => String(u.username).trim().toLowerCase())
+  );
+
+  for (const u of users) {
+    if (!u.username || String(u.username).trim() === "") {
+      const base = slugifyUsername(u.name || `admin${u.id}`);
+      let candidate = base;
+      let suffix = 2;
+      while (used.has(candidate.toLowerCase())) {
+        candidate = `${base}${suffix}`;
+        suffix++;
+      }
+      used.add(candidate.toLowerCase());
+      await pool.query("UPDATE users SET username = ? WHERE id = ?", [
+        candidate,
+        u.id,
+      ]);
+    }
+  }
+
+  await pool.query(
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username))"
+  );
+
+  // Migrasi satu-kali (A2): jadikan SEMUA akun yang sudah ada menjadi Full Access.
+  // Setelah flag tersimpan, perubahan hak akses admin lewat web tidak akan ditimpa saat restart.
+  const [flagRows] = await pool.query(
+    "SELECT setting_value FROM settings WHERE setting_key = 'migration_all_access_v1'"
+  );
+  if (flagRows.length === 0) {
+    for (const u of users) {
+      await pool.query(
+        `INSERT INTO settings (setting_key, setting_value)
+         VALUES (?, ?)
+         ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = now()`,
+        [`user_permissions_${u.id}`, JSON.stringify(["all_access"])]
+      );
+    }
+    await pool.query(
+      `INSERT INTO settings (setting_key, setting_value)
+       VALUES ('migration_all_access_v1', 'done')
+       ON CONFLICT (setting_key) DO NOTHING`
+    );
+  }
 };
 
 const ensureProgramType = async () => {
@@ -69,18 +133,42 @@ const ensureProgramSchedules = async () => {
       program_id BIGINT NOT NULL REFERENCES programs(id) ON DELETE CASCADE,
       day VARCHAR(50) NOT NULL,
       time VARCHAR(100) NOT NULL,
+      schedule_date DATE DEFAULT NULL,
+      start_time TIME DEFAULT NULL,
+      end_time TIME DEFAULT NULL,
       note VARCHAR(255) DEFAULT NULL,
       sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ DEFAULT now(),
       updated_at TIMESTAMPTZ DEFAULT now()
     )
   `);
+
+  // Tambah kolom baru secara aman untuk tabel lama
+  await pool.query("ALTER TABLE program_schedules ADD COLUMN IF NOT EXISTS schedule_date DATE DEFAULT NULL");
+  await pool.query("ALTER TABLE program_schedules ADD COLUMN IF NOT EXISTS start_time TIME DEFAULT NULL");
+  await pool.query("ALTER TABLE program_schedules ADD COLUMN IF NOT EXISTS end_time TIME DEFAULT NULL");
+
   await pool.query(
     "CREATE INDEX IF NOT EXISTS idx_program_schedules_program_id ON program_schedules (program_id)"
   );
   await pool.query(
     "CREATE INDEX IF NOT EXISTS idx_program_schedules_sort_order ON program_schedules (sort_order)"
   );
+
+  // Migrasi aman jadwal lama: parse rentang jam bebas (mis. "15:00 - 17:00" atau "09.00 -12.00")
+  // ke start_time & end_time tanpa menghapus kolom teks day/time lama.
+  const [rows] = await pool.query(
+    "SELECT id, time, start_time, end_time FROM program_schedules WHERE start_time IS NULL OR end_time IS NULL"
+  );
+  for (const row of rows) {
+    const parsed = parseLegacyTimeRange(row.time);
+    if (parsed) {
+      await pool.query(
+        "UPDATE program_schedules SET start_time = ?, end_time = ? WHERE id = ?",
+        [parsed.start, parsed.end, row.id]
+      );
+    }
+  }
 };
 
 const ensureHomepagePhotos = async () => {
@@ -102,17 +190,6 @@ const ensureHomepagePhotos = async () => {
   await pool.query(
     "CREATE INDEX IF NOT EXISTS idx_homepage_photos_sort_order ON homepage_photos (sort_order)"
   );
-
-  await pool.query(`
-    INSERT INTO homepage_photos (id, title, image_path, sort_order) VALUES
-    (1, 'Tari Tradisional', '/gallery/tari1.jpg', 1),
-    (2, 'Kelas Tari', '/gallery/tari2.png', 2),
-    (3, 'Membatik', '/gallery/batik1.jpg', 3),
-    (4, 'Batik Kreatif', '/gallery/batik2.jpg', 4),
-    (5, 'Melukis', '/gallery/melukis1.jpg', 5),
-    (6, 'Kelas Melukis', '/gallery/melukis2.png', 6)
-    ON CONFLICT (id) DO NOTHING
-  `);
   await syncSequence("homepage_photos");
 };
 
@@ -137,14 +214,6 @@ const ensureFeaturedPrograms = async () => {
   await pool.query(
     "CREATE INDEX IF NOT EXISTS idx_featured_programs_sort_order ON featured_programs (sort_order)"
   );
-
-  await pool.query(`
-    INSERT INTO featured_programs (id, title, description, image_path, accent, sort_order) VALUES
-    (1, 'Pelatihan Barista', 'Latte art, espresso, manual brew. Standar profesional kafe modern.', 'https://images.unsplash.com/photo-1637029567716-6c6775c341e5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080', false, 1),
-    (2, 'Seni Menari', 'Tradisional dan kontemporer. Bangun ekspresi dan percaya diri di panggung.', 'https://images.unsplash.com/photo-1666902715814-691194b2f45f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080', true, 2),
-    (3, 'Batik', 'Membatik dari pola hingga pewarnaan. Lestarikan warisan budaya.', 'https://images.unsplash.com/photo-1604973104381-870c92f10343?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080', false, 3)
-    ON CONFLICT (id) DO NOTHING
-  `);
   await syncSequence("featured_programs");
 };
 
@@ -169,16 +238,6 @@ const ensureTestimonials = async () => {
   await pool.query(
     "CREATE INDEX IF NOT EXISTS idx_testimonials_sort_order ON testimonials (sort_order)"
   );
-
-  await pool.query(`
-    INSERT INTO testimonials (id, alumni_name, profile, comment, image_path, sort_order) VALUES
-    (1, 'Nadia Putri', 'Alumni Program Membatik', 'Belajar di Aora membuat saya lebih percaya diri berkarya. Materinya praktis dan pengajarnya sabar.', 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?crop=faces&fit=crop&fm=jpg&q=80&w=400&h=400', 1),
-    (2, 'Raka Pratama', 'Alumni Fotografi', 'Saya jadi paham cara mengambil foto yang bercerita, bukan hanya sekadar menekan tombol kamera.', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?crop=faces&fit=crop&fm=jpg&q=80&w=400&h=400', 2),
-    (3, 'Salsa Aulia', 'Alumni Seni Tari', 'Lingkungannya nyaman dan mendukung. Saya merasa punya ruang untuk berkembang dan tampil lebih berani.', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?crop=faces&fit=crop&fm=jpg&q=80&w=400&h=400', 3),
-    (4, 'Dimas Arya', 'Alumni Barista', 'Dari nol sampai bisa membuat kopi dengan standar yang rapi. Ilmunya langsung bisa dipakai.', 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?crop=faces&fit=crop&fm=jpg&q=80&w=400&h=400', 4),
-    (5, 'Mira Lestari', 'Alumni Lifeskill', 'Programnya membantu saya menemukan potensi diri dan punya bekal baru untuk mulai usaha kecil.', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?crop=faces&fit=crop&fm=jpg&q=80&w=400&h=400', 5)
-    ON CONFLICT (id) DO NOTHING
-  `);
   await syncSequence("testimonials");
 };
 
@@ -197,36 +256,16 @@ const ensureSettings = async () => {
   await pool.query(
     `INSERT INTO settings (setting_key, setting_value)
      VALUES ?
-     ON CONFLICT (setting_key) DO UPDATE
-     SET setting_value = CASE
-       WHEN settings.setting_value IS NULL OR settings.setting_value = ''
-       THEN EXCLUDED.setting_value
-       ELSE settings.setting_value
-     END`,
+     ON CONFLICT (setting_key) DO NOTHING`,
     [values]
-  );
-
-  await pool.query(
-    `UPDATE settings
-     SET setting_value = 'Lembaga Kursus'
-     WHERE setting_key = 'tagline' AND setting_value = 'Lembaga Kursus & Pelatihan'`
-  );
-  await pool.query(
-    `UPDATE settings
-     SET setting_value = 'Jl Tambak Medokan Ayu 6-C/56B'
-     WHERE setting_key = 'address' AND setting_value IN ('', 'Surabaya, Jawa Timur')`
-  );
-  await pool.query(
-    `UPDATE settings
-     SET setting_value = REPLACE(REPLACE(REPLACE(setting_value, 'lembaga kursus dan pelatihan', 'lembaga kursus'), 'keterampilan', 'lifeskill'), 'ketrampilan', 'lifeskill')
-     WHERE setting_key = 'about_text'`
   );
 };
 
 const ensureDatabaseSchema = async () => {
+  await ensureSettings();
+  await ensureUsersUsernameAndPermissions();
   await ensureProgramType();
   await ensureProgramSchedules();
-  await ensureSettings();
   await ensureHomepagePhotos();
   await ensureFeaturedPrograms();
   await ensureTestimonials();
@@ -234,4 +273,4 @@ const ensureDatabaseSchema = async () => {
   console.log("Database schema checked and migrated.");
 };
 
-module.exports = { ensureDatabaseSchema };
+module.exports = { ensureDatabaseSchema, parseLegacyTimeRange };

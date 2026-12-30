@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { getAll, getOne, getBySlug, create, update, remove } = require("../controllers/programController");
-const { verifyToken, isAdmin } = require("../middleware/auth");
+const { verifyToken, requirePermission } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { programValidator, updateProgramValidator } = require("../validators/programValidator");
 const { uploadProgram } = require("../utils/upload");
@@ -19,7 +19,7 @@ router.get("/:id", getOne);
 router.post(
   "/",
   verifyToken,
-  isAdmin,
+  requirePermission("program"),
   uploadProgram.single("image"),
   programValidator,
   validate,
@@ -30,7 +30,7 @@ router.post(
 router.put(
   "/:id",
   verifyToken,
-  isAdmin,
+  requirePermission("program"),
   uploadProgram.single("image"),
   updateProgramValidator,
   validate,
@@ -38,6 +38,6 @@ router.put(
 );
 
 // DELETE /api/programs/:id  (admin only)
-router.delete("/:id", verifyToken, isAdmin, remove);
+router.delete("/:id", verifyToken, requirePermission("program"), remove);
 
 module.exports = router;

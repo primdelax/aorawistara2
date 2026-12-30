@@ -10,9 +10,18 @@ import { AmbientGlow, ScrollReveal } from './ScrollReveal'
 export function ProfilPage() {
   const { settings } = useSettings()
 
-  const siteName  = settings.site_name  || 'Aora'
-  const tagline   = settings.tagline    || 'Kami Beda Tapi Luar Biasa'
-  const aboutText = settings.about_text || ''
+  const siteName      = settings.site_name || 'Aora'
+  const tagline       = settings.tagline || 'Kami Beda Tapi Luar Biasa'
+  const aboutText     = settings.about_text || ''
+  const heroTitle     = settings.profil_hero_title || `Tentang ${siteName}`
+  const heroDesc      = settings.profil_hero_desc || 'Lembaga Kursus yang membentuk pribadi unggul melalui lifeskill dan seni.'
+  const aboutBadge    = settings.profil_about_badge || 'Tentang Kami'
+  const aboutTitle    = settings.profil_about_title || 'Kami Beda Tapi Luar Biasa.'
+  const visimisiBadge = settings.profil_visimisi_badge || 'Arah Kami'
+  const visimisiTitle = settings.profil_visimisi_title || 'Visi & Misi'
+  const visiText      = settings.profil_visi_text || 'Menjadi lembaga pelatihan terdepan yang melahirkan pribadi luar biasa — kreatif, kompeten, dan percaya diri.'
+  const whyBadge      = settings.profil_why_badge || 'Keunggulan'
+  const whyTitle      = settings.profil_why_title || 'Mengapa Memilih AORA?'
 
   return (
     <div>
@@ -34,12 +43,12 @@ export function ProfilPage() {
                 letterSpacing: '-0.04em',
               }}
             >
-              Tentang <span className="text-[#E63946]">{siteName}</span>
+              {heroTitle}
             </h1>
           </ScrollReveal>
           <ScrollReveal delay={0.16}>
-            <p className="mt-6 text-white/70 max-w-2xl mx-auto text-lg">
-              Lembaga Kursus yang membentuk pribadi unggul melalui lifeskill dan seni.
+            <p className="mt-6 text-white/75 max-w-2xl mx-auto text-lg">
+              {heroDesc}
             </p>
           </ScrollReveal>
         </div>
@@ -54,18 +63,18 @@ export function ProfilPage() {
               className="inline-block px-3 py-1 bg-[#E63946]/10 text-[#E63946] rounded-full uppercase text-xs"
               style={{ fontWeight: 800, letterSpacing: '0.15em' }}
             >
-              Tentang Kami
+              {aboutBadge}
             </span>
             <h2
               className="mt-4 text-[#0A1F44]"
               style={{
                 fontWeight: 900,
                 fontSize: 'clamp(36px, 5vw, 56px)',
-                lineHeight: 1,
+                lineHeight: 1.02,
                 letterSpacing: '-0.03em',
               }}
             >
-              Kami Beda Tapi <span className="text-[#E63946]">Luar Biasa.</span>
+              {aboutTitle}
             </h2>
             <p className="mt-6 text-[#0A1F44]/80 leading-relaxed">
               {aboutText ||
@@ -110,7 +119,7 @@ export function ProfilPage() {
               className="inline-block px-3 py-1 bg-[#0A1F44] text-white rounded-full uppercase text-xs"
               style={{ fontWeight: 800, letterSpacing: '0.15em' }}
             >
-              Arah Kami
+              {visimisiBadge}
             </span>
             <h2
               className="mt-4 text-[#0A1F44]"
@@ -121,24 +130,24 @@ export function ProfilPage() {
                 letterSpacing: '-0.03em',
               }}
             >
-              Visi &amp; Misi
+              {visimisiTitle}
             </h2>
           </ScrollReveal>
 
           <ScrollReveal direction="tilt" tilt={-1} delay={0.08} className="mb-8">
-          <div className="bg-[#0A1F44] text-white rounded-3xl p-10 md:p-14 relative overflow-hidden">
-            <AmbientGlow className="pointer-events-none absolute -top-20 -right-20 w-[300px] h-[300px] rounded-full bg-[#E63946]/20 blur-3xl" duration={20} driftX={-24} driftY={16} />
+          <div className="aora-card rounded-3xl p-10 md:p-14 relative overflow-hidden">
             <div className="relative">
               <div className="inline-flex items-center gap-3 mb-4">
-                <Eye className="w-7 h-7 text-[#E63946]" />
+                <Eye className="aora-card-accent w-7 h-7" />
                 <span
-                  className="uppercase tracking-widest text-[#E63946]"
+                  className="aora-card-accent uppercase tracking-widest"
                   style={{ fontWeight: 800, letterSpacing: '0.2em' }}
                 >
                   Visi
                 </span>
               </div>
               <p
+                className="aora-card-title"
                 style={{
                   fontWeight: 800,
                   fontSize: 'clamp(24px, 3vw, 36px)',
@@ -146,8 +155,7 @@ export function ProfilPage() {
                   letterSpacing: '-0.02em',
                 }}
               >
-                Menjadi lembaga pelatihan terdepan yang melahirkan pribadi luar biasa —
-                <span className="text-[#E63946]"> kreatif, kompeten, dan percaya diri.</span>
+                {visiText}
               </p>
             </div>
           </div>
@@ -170,7 +178,7 @@ export function ProfilPage() {
               className="inline-block px-3 py-1 bg-[#E63946]/10 text-[#E63946] rounded-full uppercase text-xs"
               style={{ fontWeight: 800, letterSpacing: '0.15em' }}
             >
-              Keunggulan
+              {whyBadge}
             </span>
             <h2
               className="mt-4 text-[#0A1F44]"
@@ -181,7 +189,7 @@ export function ProfilPage() {
                 letterSpacing: '-0.03em',
               }}
             >
-              Mengapa Memilih <span className="text-[#E63946]">AORA?</span>
+              {whyTitle}
             </h2>
           </ScrollReveal>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -198,22 +206,22 @@ export function ProfilPage() {
 
 function MissionCard({ num, title, desc }: { num: string; title: string; desc: string }) {
   return (
-    <div className="bg-white border-2 border-[#0A1F44]/10 rounded-3xl p-8 hover:border-[#E63946] transition-all group">
+    <div className="aora-card rounded-3xl p-8 h-full">
       <div className="flex items-start gap-5">
         <span
-          className="text-[#E63946]"
+          className="aora-card-accent tabular-nums"
           style={{ fontWeight: 900, fontSize: '40px', letterSpacing: '-0.04em', lineHeight: 1 }}
         >
           {num}
         </span>
         <div>
           <h3
-            className="text-[#0A1F44]"
+            className="aora-card-title"
             style={{ fontWeight: 900, fontSize: '20px', letterSpacing: '-0.02em' }}
           >
             {title}
           </h3>
-          <p className="mt-2 text-[#0A1F44]/70">{desc}</p>
+          <p className="aora-card-muted mt-2 text-sm leading-relaxed">{desc}</p>
         </div>
       </div>
     </div>
@@ -230,17 +238,17 @@ function FeatureCard({
   desc: string
 }) {
   return (
-    <div className="bg-[#F7F7F9] hover:bg-[#0A1F44] hover:text-white rounded-3xl p-7 transition-all group">
-      <div className="w-14 h-14 rounded-2xl bg-[#E63946] text-white flex items-center justify-center mb-5">
+    <div className="aora-card rounded-3xl p-7 h-full">
+      <div className="aora-card-icon-red w-14 h-14 rounded-2xl flex items-center justify-center mb-5">
         {icon}
       </div>
       <h3
         style={{ fontWeight: 900, fontSize: '20px', letterSpacing: '-0.02em' }}
-        className="text-[#0A1F44] group-hover:text-white"
+        className="aora-card-title"
       >
         {title}
       </h3>
-      <p className="mt-2 text-[#0A1F44]/70 group-hover:text-white/70">{desc}</p>
+      <p className="aora-card-muted mt-2 text-sm leading-relaxed">{desc}</p>
     </div>
   )
 }

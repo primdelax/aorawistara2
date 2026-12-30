@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { getAll, getOne, getBySlug, create, update, remove } = require("../controllers/articleController");
-const { verifyToken, isAdmin, optionalAuth } = require("../middleware/auth");
+const { verifyToken, requireFullAccess, optionalAuth } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { articleValidator, updateArticleValidator } = require("../validators/contentValidator");
 const { uploadArticle } = require("../utils/upload");
@@ -19,7 +19,7 @@ router.get("/:id", optionalAuth, getOne);
 router.post(
   "/",
   verifyToken,
-  isAdmin,
+  requireFullAccess,
   uploadArticle.single("cover_image"),
   articleValidator,
   validate,
@@ -30,7 +30,7 @@ router.post(
 router.put(
   "/:id",
   verifyToken,
-  isAdmin,
+  requireFullAccess,
   uploadArticle.single("cover_image"),
   updateArticleValidator,
   validate,
@@ -38,6 +38,6 @@ router.put(
 );
 
 // DELETE /api/articles/:id  (admin only)
-router.delete("/:id", verifyToken, isAdmin, remove);
+router.delete("/:id", verifyToken, requireFullAccess, remove);
 
 module.exports = router;

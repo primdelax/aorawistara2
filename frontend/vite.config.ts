@@ -28,8 +28,7 @@ export default defineConfig({
   },
   assetsInclude: ['**/*.svg', '**/*.csv'],
 
-  // ✅ PERBAIKAN: Proxy semua request /api dan /uploads ke backend port 5000
-  // Tanpa ini, browser akan CORS error saat frontend fetch ke backend
+  // Proxy semua request /api dan /uploads ke backend port 5000 saat development lokal
   server: {
     proxy: {
       '/api': {

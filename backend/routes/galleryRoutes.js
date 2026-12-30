@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { getAll, getOne, create, update, remove } = require("../controllers/galleryController");
-const { verifyToken, isAdmin } = require("../middleware/auth");
+const { verifyToken, requirePermission } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { galleryValidator, updateGalleryValidator } = require("../validators/contentValidator");
 const { uploadGallery } = require("../utils/upload");
@@ -16,7 +16,7 @@ router.get("/:id", getOne);
 router.post(
   "/",
   verifyToken,
-  isAdmin,
+  requirePermission("galeri"),
   uploadGallery.single("image"),
   galleryValidator,
   validate,
@@ -27,7 +27,7 @@ router.post(
 router.put(
   "/:id",
   verifyToken,
-  isAdmin,
+  requirePermission("galeri"),
   uploadGallery.single("image"),
   updateGalleryValidator,
   validate,
@@ -35,6 +35,6 @@ router.put(
 );
 
 // DELETE /api/galleries/:id  (admin only)
-router.delete("/:id", verifyToken, isAdmin, remove);
+router.delete("/:id", verifyToken, requirePermission("galeri"), remove);
 
 module.exports = router;

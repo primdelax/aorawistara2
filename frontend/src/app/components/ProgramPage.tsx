@@ -1,10 +1,9 @@
 // src/app/components/ProgramPage.tsx
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Clock, ImageOff, Zap, GraduationCap, Calendar, ArrowRight, Check } from "lucide-react";
 import { programApi, type Program } from "../lib/api";
+import { useSettings } from "../hooks/useSettings";
 import { AmbientGlow, ScrollReveal } from "./ScrollReveal";
-
-// ─── Helpers ────────────────────────────────────────────────
 
 function getImageSrc(url: string | null): string | null {
   if (!url) return null;
@@ -12,83 +11,16 @@ function getImageSrc(url: string | null): string | null {
   return `/api${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
-// ─── 3 Program Types Config ─────────────────────────────────
-
-const PROGRAM_TYPES = [
-  {
-    key: "intensif",
-    label: "Program Intensif",
-    photo: "/program-intensif.png",
-    desc: "Program pembelajaran intensif dengan jadwal padat dan materi mendalam. Cocok untuk peserta yang ingin menguasai keahlian dalam waktu singkat.",
-    icon: Zap,
-    features: ["Jadwal harian terstruktur", "Bimbingan langsung instruktur", "Sertifikat kelulusan resmi"],
-    overlay: "linear-gradient(180deg, rgba(4,10,24,0.45) 0%, rgba(4,10,24,0.92) 55%, rgba(4,10,24,0.98) 100%)",
-    accentColor: "#E63946",
-    accentBg: "rgba(230,57,70,0.22)",
-    accentText: "#ff8a8f",
-    iconBg: "rgba(230,57,70,0.22)",
-    borderHover: "#E63946",
-  },
-  {
-    key: "short_course",
-    label: "Short Course",
-    photo: "/program-bimbel.png",
-    desc: "Kelas singkat yang fokus pada praktik kreatif dan hasil karya nyata. Cocok untuk peserta yang ingin belajar cepat lewat pengalaman langsung.",
-    icon: GraduationCap,
-    features: ["Program Membatik", "Fotografi"],
-    overlay: "linear-gradient(180deg, rgba(60,8,12,0.45) 0%, rgba(80,10,16,0.92) 55%, rgba(90,8,14,0.98) 100%)",
-    accentColor: "#ff6b6b",
-    accentBg: "rgba(255,107,107,0.18)",
-    accentText: "#ffaaaa",
-    iconBg: "rgba(255,255,255,0.15)",
-    borderHover: "#ff6b6b",
-  },
-  {
-    key: "reguler",
-    label: "Program Reguler",
-    photo: "/program-reguler.png",
-    desc: "Program pembelajaran rutin dengan jadwal fleksibel dan biaya terjangkau. Ideal bagi peserta yang ingin belajar konsisten tanpa tekanan waktu.",
-    icon: Calendar,
-    features: ["Jadwal fleksibel", "Biaya terjangkau", "Materi bertahap & terstruktur"],
-    overlay: "linear-gradient(180deg, rgba(5,24,18,0.45) 0%, rgba(8,40,28,0.92) 55%, rgba(10,45,30,0.98) 100%)",
-    accentColor: "#4dd9ac",
-    accentBg: "rgba(77,217,172,0.18)",
-    accentText: "#6aefc2",
-    iconBg: "rgba(77,217,172,0.18)",
-    borderHover: "#4dd9ac",
-  },
-];
-
-// ─── Inline styles for hover animation (CSS-in-JS via style tag) ─
-
-const hoverStyles = `
-  .prog-card {
-    transform: translateY(0) scale(1);
-    transition: transform 0.32s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.3s ease, border-color 0.25s ease;
-    cursor: pointer;
-  }
-  .prog-card:hover {
-    transform: translateY(-10px) scale(1.025);
-    box-shadow: 0 32px 64px -12px rgba(0,0,0,0.5);
-  }
-  .prog-card .prog-img {
-    transition: transform 0.5s ease;
-  }
-  .prog-card:hover .prog-img {
-    transform: scale(1.07);
-  }
-  .prog-card .prog-cta {
-    transition: opacity 0.25s, transform 0.25s;
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  .prog-card:hover .prog-cta {
-    opacity: 1;
-    transform: translateY(0);
-  }
-`;
-
-// ─── Program Type Card ───────────────────────────────────────
+interface ProgramTypeConfig {
+  key: string;
+  tag: string;
+  label: string;
+  photo: string;
+  desc: string;
+  icon: typeof Zap;
+  features: string[];
+  accentRed: boolean;
+}
 
 function ProgramTypeCard({
   pt,
@@ -96,143 +28,89 @@ function ProgramTypeCard({
   count,
   onSelect,
 }: {
-  pt: typeof PROGRAM_TYPES[0]
-  active: boolean
-  count: number
-  onSelect: () => void
+  pt: ProgramTypeConfig;
+  active: boolean;
+  count: number;
+  onSelect: () => void;
 }) {
   const Icon = pt.icon;
   return (
     <button
       type="button"
       onClick={onSelect}
-      className="prog-card relative rounded-3xl overflow-hidden border-2 border-white/5 flex flex-col text-left"
-      style={{ minHeight: 480, borderColor: active ? pt.borderHover : "rgba(255,255,255,0.07)" }}
+      aria-pressed={active}
+      className={`aora-card group rounded-3xl overflow-hidden flex flex-col text-left w-full h-full ${
+        active ? "ring-2 ring-[#E63946] ring-offset-2 ring-offset-[#F4F6FA]" : ""
+      }`}
     >
-      {/* Background photo */}
-      <div className="absolute inset-0 overflow-hidden">
+      <div className="relative h-44 w-full overflow-hidden bg-[#0A1F44]/5">
         <img
           src={pt.photo}
           alt={pt.label}
-          className="prog-img w-full h-full object-cover"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
-        {/* Dark overlay for readability */}
-        <div className="absolute inset-0" style={{ background: pt.overlay }} />
+        <div
+          className={`absolute top-4 left-4 w-11 h-11 rounded-xl flex items-center justify-center shadow-lg ${
+            pt.accentRed ? "bg-[#E63946] text-white" : "bg-[#0A1F44] text-white"
+          }`}
+        >
+          <Icon className="w-5 h-5" />
+        </div>
+        <span
+          className="absolute top-4 right-4 bg-white/95 text-[#0A1F44] text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shadow-sm"
+          style={{ fontWeight: 800 }}
+        >
+          {count} program
+        </span>
       </div>
 
-      {/* Content */}
-      <div className="relative z-10 p-8 flex flex-col h-full">
-        {/* Icon badge */}
-        <div style={{
-          width: 52, height: 52, borderRadius: 14,
-          background: pt.iconBg,
-          backdropFilter: "blur(8px)",
-          border: "1px solid rgba(255,255,255,0.12)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          marginBottom: "auto",
-        }}>
-          <Icon style={{ width: 26, height: 26, color: pt.accentColor }} />
-        </div>
-
-        {/* Spacer so content sits at bottom */}
-        <div style={{ flex: 1, minHeight: 80 }} />
-
-        {/* Category label */}
-        <span style={{
-          color: pt.accentText,
-          fontSize: 11, fontWeight: 800,
-          letterSpacing: "0.12em",
-          textTransform: "uppercase",
-          marginBottom: 10,
-          display: "block",
-        }}>
-          {pt.key === "intensif" ? "⚡ Intensif" : pt.key === "short_course" ? "🎓 Short Course" : "📅 Reguler"}
+      <div className="p-7 flex flex-col flex-1 w-full">
+        <span
+          className="aora-card-accent text-[11px] uppercase tracking-widest mb-1.5"
+          style={{ fontWeight: 800 }}
+        >
+          {pt.tag}
         </span>
-
-        {/* TITLE — most prominent */}
-        <h2 style={{
-          color: "#ffffff",
-          fontWeight: 900,
-          fontSize: "clamp(26px, 3vw, 34px)",
-          letterSpacing: "-0.035em",
-          lineHeight: 1.1,
-          marginBottom: 14,
-          textShadow: "0 2px 20px rgba(0,0,0,0.6)",
-        }}>
+        <h2
+          className="aora-card-title mb-2.5"
+          style={{ fontWeight: 900, fontSize: "clamp(22px, 2.4vw, 26px)", letterSpacing: "-0.03em", lineHeight: 1.15 }}
+        >
           {pt.label}
         </h2>
-
-        {/* Description */}
-        <p style={{
-          color: "rgba(255,255,255,0.72)",
-          fontSize: 14,
-          lineHeight: 1.7,
-          marginBottom: 20,
-        }}>
+        <p className="aora-card-muted text-sm leading-relaxed mb-5 flex-1">
           {pt.desc}
         </p>
 
-        <p style={{
-          color: "rgba(255,255,255,0.65)",
-          fontSize: 12,
-          fontWeight: 800,
-          marginBottom: 14,
-          textTransform: "uppercase",
-          letterSpacing: "0.08em",
-        }}>
-          {count} program tersedia
-        </p>
-
-        {/* Features */}
         <ul className="space-y-2 mb-6">
           {pt.features.map((f) => (
-            <li key={f} className="flex items-center gap-2.5">
-              <div style={{
-                width: 20, height: 20, borderRadius: 6,
-                background: pt.accentBg,
-                border: "1px solid rgba(255,255,255,0.1)",
-                display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-              }}>
-                <Check style={{ width: 11, height: 11, color: pt.accentText }} />
-              </div>
-              <span style={{ color: "rgba(255,255,255,0.85)", fontSize: 13.5, fontWeight: 600 }}>{f}</span>
+            <li key={f} className="flex items-center gap-2.5 text-sm">
+              <span className="aora-card-chip w-5 h-5 rounded-md flex items-center justify-center shrink-0">
+                <Check className="w-3 h-3" />
+              </span>
+              <span className="aora-card-muted" style={{ fontWeight: 600 }}>{f}</span>
             </li>
           ))}
         </ul>
 
-        {/* CTA — appears on hover */}
         <span
-          className="prog-cta"
-          style={{
-            display: "inline-flex", alignItems: "center", gap: 8,
-            background: pt.accentBg,
-            color: pt.accentText,
-            border: `1px solid ${pt.accentText}50`,
-            backdropFilter: "blur(8px)",
-            fontWeight: 800, fontSize: 13.5,
-            padding: "11px 20px",
-            borderRadius: 12,
-            width: "fit-content",
-            textDecoration: "none",
-          }}
+          className="aora-card-btn-soft inline-flex items-center gap-2 border px-4 py-2.5 rounded-xl text-xs w-fit"
+          style={{ fontWeight: 800 }}
         >
-          Lihat Program
-          <ArrowRight style={{ width: 15, height: 15 }} />
+          {active ? "Sedang Ditampilkan" : "Lihat Program"}
+          <ArrowRight className="w-4 h-4" />
         </span>
       </div>
     </button>
   );
 }
 
-// ─── Real Program Card (from DB) ────────────────────────────
-
 function ProgramCard({ program, index }: { program: Program; index: number }) {
   const [imgError, setImgError] = useState(false);
   const imageSrc = getImageSrc(program.image_url);
 
   return (
-    <div className="group bg-white rounded-2xl overflow-hidden border border-[#0A1F44]/8 hover:border-[#E63946]/40 hover:-translate-y-1 transition-all duration-300 shadow-sm hover:shadow-xl flex flex-col">
-      <div className="relative h-44 bg-[#0A1F44]/5 overflow-hidden shrink-0">
+    <div className="aora-card group rounded-2xl overflow-hidden flex flex-col h-full">
+      <div className="relative h-48 bg-[#0A1F44]/5 overflow-hidden shrink-0">
         {imageSrc && !imgError ? (
           <img
             src={imageSrc}
@@ -241,62 +119,73 @@ function ProgramCard({ program, index }: { program: Program; index: number }) {
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[#0A1F44]/20">
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[#0A1F44]/25">
             <ImageOff className="w-9 h-9" />
             <span className="text-xs font-semibold">Tidak ada gambar</span>
           </div>
         )}
         <div
-          className="absolute top-3 left-3 w-8 h-8 rounded-full bg-[#0A1F44] text-white flex items-center justify-center text-xs"
+          className="absolute top-3 left-3 w-8 h-8 rounded-full bg-[#0A1F44] text-white flex items-center justify-center text-xs tabular-nums"
           style={{ fontWeight: 900 }}
         >
           {String(index + 1).padStart(2, "0")}
         </div>
       </div>
+
       <div className="p-5 flex flex-col flex-1">
         {program.category_name && (
-          <span className="text-[#E63946] text-xs font-extrabold uppercase tracking-widest mb-1">
+          <span className="aora-card-accent text-xs font-extrabold uppercase tracking-widest mb-1">
             {program.category_name}
           </span>
         )}
-        <h3 className="text-[#0A1F44] mb-2" style={{ fontWeight: 900, fontSize: 18, letterSpacing: "-0.02em", lineHeight: 1.25 }}>
+        <h3 className="aora-card-title mb-2" style={{ fontWeight: 900, fontSize: 19, letterSpacing: "-0.02em", lineHeight: 1.25 }}>
           {program.title}
         </h3>
         <div className="space-y-3 flex-1">
           {program.description && (
             <div>
-              <p className="text-[#E63946] text-[11px] uppercase tracking-widest mb-1" style={{ fontWeight: 900 }}>Ini program apa?</p>
-              <p className="text-[#0A1F44]/65 text-sm leading-relaxed">
+              <p className="aora-card-accent text-[11px] uppercase tracking-widest mb-1" style={{ fontWeight: 900 }}>
+                Ini program apa?
+              </p>
+              <p className="aora-card-muted text-sm leading-relaxed">
                 {program.description}
               </p>
             </div>
           )}
           <div>
-            <p className="text-[#E63946] text-[11px] uppercase tracking-widest mb-1" style={{ fontWeight: 900 }}>Ngapain aja?</p>
-            <p className="text-[#0A1F44]/60 text-sm leading-relaxed">
+            <p className="aora-card-accent text-[11px] uppercase tracking-widest mb-1" style={{ fontWeight: 900 }}>
+              Ngapain aja?
+            </p>
+            <p className="aora-card-muted text-sm leading-relaxed">
               Peserta belajar lewat praktik, pendampingan instruktur, dan pembuatan karya atau tugas sesuai fokus program.
             </p>
           </div>
         </div>
+
         {program.duration && (
-          <div className="mt-3 pt-3 border-t border-gray-100 flex items-center gap-1.5 text-[#0A1F44]/50 text-sm">
+          <div className="aora-card-divider aora-card-muted mt-4 pt-3 border-t flex items-center gap-1.5 text-sm">
             <Clock className="w-3.5 h-3.5 shrink-0" />
-            {program.duration}
+            <span>{program.duration}</span>
           </div>
         )}
-        <div className="mt-3 pt-3 border-t border-gray-100">
-          <p className="text-[#0A1F44] text-xs uppercase tracking-widest mb-2" style={{ fontWeight: 900 }}>Jadwal Program</p>
+
+        <div className="aora-card-divider mt-3 pt-3 border-t">
+          <p className="aora-card-title text-xs uppercase tracking-widest mb-2" style={{ fontWeight: 900 }}>
+            Jadwal Program
+          </p>
           {program.schedules?.length ? (
             <div className="space-y-2">
               {program.schedules.map((schedule, scheduleIndex) => (
-                <div key={schedule.id ?? scheduleIndex} className="rounded-xl bg-[#F7F7F9] px-3 py-2 text-sm">
-                  <p className="text-[#0A1F44]" style={{ fontWeight: 800 }}>{schedule.day} • {schedule.time}</p>
-                  {schedule.note && <p className="text-[#0A1F44]/50 text-xs mt-0.5">{schedule.note}</p>}
+                <div key={schedule.id ?? scheduleIndex} className="aora-card-sub rounded-xl border px-3 py-2 text-sm">
+                  <p className="aora-card-title" style={{ fontWeight: 800 }}>
+                    {schedule.day} • {schedule.time}
+                  </p>
+                  {schedule.note && <p className="aora-card-muted text-xs mt-0.5">{schedule.note}</p>}
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-[#0A1F44]/45 text-sm">Jadwal akan segera diumumkan.</p>
+            <p className="aora-card-muted text-sm">Jadwal akan segera diumumkan.</p>
           )}
         </div>
       </div>
@@ -304,11 +193,9 @@ function ProgramCard({ program, index }: { program: Program; index: number }) {
   );
 }
 
-// ─── Skeleton ────────────────────────────────────────────────
-
 function SkeletonCard() {
   return (
-    <div className="bg-white rounded-2xl overflow-hidden border border-[#0A1F44]/8 shadow-sm animate-pulse">
+    <div className="bg-white rounded-2xl overflow-hidden border border-[#0A1F44]/10 shadow-sm animate-pulse">
       <div className="h-44 bg-gray-200" />
       <div className="p-5 space-y-3">
         <div className="h-4 w-2/3 bg-gray-200 rounded" />
@@ -319,13 +206,54 @@ function SkeletonCard() {
   );
 }
 
-// ─── Main Page ───────────────────────────────────────────────
-
 export function ProgramPage() {
+  const { settings } = useSettings();
   const [programs, setPrograms] = useState<Program[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedType, setSelectedType] = useState<string>(PROGRAM_TYPES[0].key);
+  const [selectedType, setSelectedType] = useState<string>("intensif");
+
+  const programTypes: ProgramTypeConfig[] = useMemo(
+    () => [
+      {
+        key: "intensif",
+        tag: "Intensif",
+        label: settings.program_type_intensif_title || "Program Intensif",
+        photo: "/program-intensif.png",
+        desc:
+          settings.program_type_intensif_desc ||
+          "Program pembelajaran intensif dengan jadwal padat dan materi mendalam. Cocok untuk peserta yang ingin menguasai keahlian dalam waktu singkat.",
+        icon: Zap,
+        features: ["Jadwal harian terstruktur", "Bimbingan langsung instruktur", "Sertifikat kelulusan resmi"],
+        accentRed: true,
+      },
+      {
+        key: "short_course",
+        tag: "Short Course",
+        label: settings.program_type_short_course_title || "Short Course",
+        photo: "/program-bimbel.png",
+        desc:
+          settings.program_type_short_course_desc ||
+          "Kelas singkat yang fokus pada praktik kreatif dan hasil karya nyata. Cocok untuk peserta yang ingin belajar cepat lewat pengalaman langsung.",
+        icon: GraduationCap,
+        features: ["Program Membatik", "Fotografi"],
+        accentRed: false,
+      },
+      {
+        key: "reguler",
+        tag: "Reguler",
+        label: settings.program_type_reguler_title || "Program Reguler",
+        photo: "/program-reguler.png",
+        desc:
+          settings.program_type_reguler_desc ||
+          "Program pembelajaran rutin dengan jadwal fleksibel dan biaya terjangkau. Ideal bagi peserta yang ingin belajar konsisten tanpa tekanan waktu.",
+        icon: Calendar,
+        features: ["Jadwal fleksibel", "Biaya terjangkau", "Materi bertahap & terstruktur"],
+        accentRed: false,
+      },
+    ],
+    [settings]
+  );
 
   const fetchPrograms = async () => {
     setLoading(true);
@@ -340,16 +268,15 @@ export function ProgramPage() {
     }
   };
 
-  useEffect(() => { fetchPrograms(); }, []);
+  useEffect(() => {
+    fetchPrograms();
+  }, []);
 
   const visiblePrograms = programs.filter((program) => program.program_type === selectedType);
 
   return (
     <div>
-      {/* Inject hover animation styles */}
-      <style>{hoverStyles}</style>
-
-      {/* ── Hero ── */}
+      {/* Hero */}
       <section className="bg-[#0A1F44] text-white py-20 relative overflow-hidden">
         <AmbientGlow className="absolute -top-20 -left-20 w-[400px] h-[400px] rounded-full bg-[#E63946]/20 blur-3xl pointer-events-none" driftX={-30} driftY={18} />
         <div className="relative max-w-7xl mx-auto px-6">
@@ -358,43 +285,50 @@ export function ProgramPage() {
               className="inline-block px-3 py-1 bg-[#E63946] text-white rounded-full uppercase text-xs"
               style={{ fontWeight: 800, letterSpacing: "0.15em" }}
             >
-              Program &amp; Pelatihan
+              {settings.program_hero_badge || "Program & Pelatihan"}
             </span>
           </ScrollReveal>
           <ScrollReveal delay={0.08}>
             <h1
               className="mt-5"
-              style={{ fontWeight: 900, fontSize: "clamp(44px, 7vw, 80px)", lineHeight: 0.95, letterSpacing: "-0.04em" }}
+              style={{ fontWeight: 900, fontSize: "clamp(44px, 7vw, 80px)", lineHeight: 0.98, letterSpacing: "-0.04em" }}
             >
-              Program <span className="text-[#E63946]">Kami</span>
+              {settings.program_hero_title || "Program Kami"}
             </h1>
           </ScrollReveal>
           <ScrollReveal delay={0.16}>
-            <p className="mt-5 text-white/70 max-w-2xl">
-              Pilihan pelatihan untuk membentuk lifeskill dan jati diri.
-              Pilih program yang sesuai dengan passionmu dan jadilah luar biasa.
+            <p className="mt-5 text-white/75 max-w-2xl leading-relaxed">
+              {settings.program_hero_desc ||
+                "Pilihan pelatihan untuk membentuk lifeskill dan jati diri. Pilih program yang sesuai dengan passionmu dan jadilah luar biasa."}
             </p>
           </ScrollReveal>
         </div>
       </section>
 
-      {/* ── 3 Program Type Cards ── */}
-      <section className="py-16 bg-[#0c1220]">
+      {/* 3 Program Type Cards — Bold Minimalist White -> Black on hover */}
+      <section className="py-16 bg-[#F4F6FA]">
         <div className="max-w-7xl mx-auto px-6">
           <ScrollReveal className="mb-10">
-            <p className="text-[#E63946] text-xs font-extrabold uppercase tracking-widest mb-2">Jenis Program</p>
-            <h2 className="text-white" style={{ fontWeight: 900, fontSize: "clamp(28px, 4vw, 40px)", letterSpacing: "-0.03em", lineHeight: 1.1 }}>
-              Temukan Program yang Tepat
+            <p className="text-[#E63946] text-xs font-extrabold uppercase tracking-widest mb-2">
+              {settings.program_types_badge || "Jenis Program"}
+            </p>
+            <h2
+              className="text-[#0A1F44]"
+              style={{ fontWeight: 900, fontSize: "clamp(28px, 4vw, 42px)", letterSpacing: "-0.03em", lineHeight: 1.08 }}
+            >
+              {settings.program_types_title || "Temukan Program yang Tepat"}
             </h2>
-            <p className="text-white/45 mt-2 max-w-xl text-sm leading-relaxed">
-              Tiga jenis program pelatihan yang dirancang untuk berbagai kebutuhan dan gaya belajar.
+            <p className="text-[#0A1F44]/65 mt-2 max-w-xl text-sm leading-relaxed">
+              {settings.program_types_desc ||
+                "Tiga jenis program pelatihan yang dirancang untuk berbagai kebutuhan dan gaya belajar."}
             </p>
           </ScrollReveal>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {PROGRAM_TYPES.map((pt) => {
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {programTypes.map((pt, i) => {
               const count = programs.filter((program) => program.program_type === pt.key).length;
               return (
-                <ScrollReveal key={pt.key} direction="tilt" tilt={pt.key === "short_course" ? 2 : -2} delay={PROGRAM_TYPES.indexOf(pt) * 0.1}>
+                <ScrollReveal key={pt.key} direction="tilt" tilt={i === 1 ? 1.5 : -1.5} delay={i * 0.08} className="h-full">
                   <ProgramTypeCard
                     pt={pt}
                     active={selectedType === pt.key}
@@ -409,10 +343,10 @@ export function ProgramPage() {
       </section>
 
       {!error && (
-        <section id="program-list" className="py-16 bg-[#F7F7F9]">
+        <section id="program-list" className="py-16 bg-white">
           <div className="max-w-7xl mx-auto px-6">
             {loading ? (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)}
               </div>
             ) : visiblePrograms.length === 0 ? (
@@ -421,12 +355,12 @@ export function ProgramPage() {
                   <ImageOff className="w-8 h-8 text-[#0A1F44]/30" />
                 </div>
                 <p className="text-[#0A1F44] font-black text-lg mb-2">Belum ada program</p>
-                <p className="text-[#0A1F44]/50 text-sm">Program untuk jenis ini belum tersedia. Silakan cek kembali nanti.</p>
+                <p className="text-[#0A1F44]/55 text-sm">Program untuk jenis ini belum tersedia. Silakan cek kembali nanti.</p>
               </ScrollReveal>
             ) : (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {visiblePrograms.map((program, i) => (
-                  <ScrollReveal key={program.id} direction="tilt" tilt={i % 2 === 0 ? -1.5 : 1.5} delay={(i % 3) * 0.09}>
+                  <ScrollReveal key={program.id} direction="tilt" tilt={i % 2 === 0 ? -1.5 : 1.5} delay={(i % 3) * 0.08} className="h-full">
                     <ProgramCard program={program} index={i} />
                   </ScrollReveal>
                 ))}

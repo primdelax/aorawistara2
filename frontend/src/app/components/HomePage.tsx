@@ -142,8 +142,17 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
 
   const waUrl      = buildWhatsAppUrl(settings.phone || DEFAULT_SETTINGS.phone)
   const siteName   = settings.site_name  || 'Aora'
-  const tagline    = settings.tagline    || 'Kami Beda Tapi Luar Biasa'
-  const aboutText  = settings.about_text || ''
+  const heroEyebrow = settings.home_hero_eyebrow || 'Lembaga Kursus'
+  const aboutBadge  = settings.home_about_badge || 'Tentang Kami'
+  const aboutTitle  = settings.home_about_title || 'Kami Beda Tapi Luar Biasa.'
+  const aboutText   = settings.about_text || ''
+  const aboutSub    = settings.home_about_subtext || 'Dengan pengajar berpengalaman dan kurikulum berbasis komunitas, AORA hadir sebagai rumah bagi mereka yang siap berbeda — dan menjadi luar biasa.'
+  const featuredBadge = settings.home_featured_badge || 'Program Unggulan'
+  const featuredTitle = settings.home_featured_title || 'Program Kami'
+  const testiBadge  = settings.home_testi_badge || 'Alumni Aora'
+  const testiTitle  = settings.home_testi_title || 'Apa Kata Mereka'
+  const ctaTitle    = settings.home_cta_title || 'Siap menjadi luar biasa?'
+  const ctaDesc     = settings.home_cta_desc || `Bergabunglah dengan komunitas ${siteName} hari ini. Konsultasi gratis via WhatsApp.`
 
   useEffect(() => {
     let alive = true
@@ -199,7 +208,7 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
                 className="block text-white/80"
                 style={{ fontWeight: 700, fontSize: 'clamp(16px, 2.2vw, 26px)', letterSpacing: '0.04em', textTransform: 'uppercase' }}
               >
-                lembaga kursus
+                {heroEyebrow}
               </span>
               <span
                 className="block text-[#E63946]"
@@ -281,22 +290,20 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
                 className="inline-block px-3 py-1 bg-[#E63946]/10 text-[#E63946] rounded-full uppercase text-xs"
                 style={{ fontWeight: 800, letterSpacing: '0.15em' }}
               >
-                Tentang Kami
+                {aboutBadge}
               </span>
             </Reveal>
             <h2
-              aria-label="Kami Beda Tapi Luar Biasa."
+              aria-label={aboutTitle}
               className="mt-4 text-[#0A1F44]"
               style={{
                 fontWeight: 900,
                 fontSize: 'clamp(36px, 5vw, 56px)',
-                lineHeight: 1,
+                lineHeight: 1.02,
                 letterSpacing: '-0.03em',
               }}
             >
-              <ScrambleReveal text="Kami Beda" />
-              <br />
-              Tapi <ScrambleReveal text="Luar Biasa." className="text-[#E63946]" />
+              <ScrambleReveal text={aboutTitle} />
             </h2>
           </div>
           <div className="md:col-span-7">
@@ -308,8 +315,7 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
             </Reveal>
             <Reveal delay={0.16}>
               <p className="text-[#0A1F44]/70 mt-4 leading-relaxed">
-                Dengan pengajar berpengalaman dan kurikulum berbasis komunitas, AORA hadir sebagai
-                rumah bagi mereka yang siap berbeda — dan menjadi luar biasa.
+                {aboutSub}
               </p>
             </Reveal>
             <Reveal delay={0.26}>
@@ -335,7 +341,7 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
                   className="inline-block px-3 py-1 bg-[#0A1F44] text-white rounded-full uppercase text-xs"
                   style={{ fontWeight: 800, letterSpacing: '0.15em' }}
                 >
-                  Program Unggulan
+                  {featuredBadge}
                 </span>
               </Reveal>
               <Reveal delay={0.08}>
@@ -348,7 +354,7 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
                     letterSpacing: '-0.03em',
                   }}
                 >
-                  Program Kami
+                  {featuredTitle}
                 </h2>
               </Reveal>
             </div>
@@ -396,11 +402,11 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
                   style={{ fontWeight: 800, letterSpacing: '0.15em' }}
                 >
                   <MessageSquareQuote className="w-4 h-4" />
-                  Alumni Aora
+                  {testiBadge}
                 </span>
               </Reveal>
               <h2
-                aria-label="Apa Kata Mereka"
+                aria-label={testiTitle}
                 className="mt-4 text-[#0A1F44]"
                 style={{
                   fontWeight: 900,
@@ -409,7 +415,7 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
                   letterSpacing: '-0.03em',
                 }}
               >
-                <ScrambleReveal text="Apa Kata Mereka" />
+                <ScrambleReveal text={testiTitle} />
               </h2>
             </div>
 
@@ -455,12 +461,12 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
                 letterSpacing: '-0.03em',
               }}
             >
-              Siap menjadi <span className="text-[#E63946]">luar biasa?</span>
+              {ctaTitle}
             </h2>
           </Reveal>
           <Reveal delay={0.16}>
-            <p className="mt-5 text-white/70 max-w-xl mx-auto">
-              Bergabunglah dengan komunitas {siteName} hari ini. Konsultasi gratis via WhatsApp.
+            <p className="mt-5 text-white/75 max-w-xl mx-auto">
+              {ctaDesc}
             </p>
           </Reveal>
           <Reveal delay={0.24}>
@@ -546,32 +552,24 @@ function ProgramCard({
   accent?: boolean
 }) {
   return (
-    <div
-      className={`group rounded-3xl overflow-hidden border-2 ${
-        accent
-          ? 'bg-[#0A1F44] text-white border-[#0A1F44]'
-          : 'bg-white border-transparent'
-      } hover:border-[#E63946] transition-all hover:-translate-y-1`}
-    >
-      <div className="aspect-[4/3] overflow-hidden">
+    <div className="aora-card group rounded-3xl overflow-hidden h-full flex flex-col">
+      <div className="aspect-[4/3] overflow-hidden bg-[#F4F6FA]">
         <ImageWithFallback
           src={img}
           alt={title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
       </div>
-      <div className="p-6">
+      <div className="p-6 flex-1 flex flex-col">
         <div
-          className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${
-            accent ? 'bg-[#E63946] text-white' : 'bg-[#0A1F44] text-white'
-          }`}
+          className={`${accent ? 'aora-card-icon-red' : 'aora-card-icon'} w-12 h-12 rounded-xl flex items-center justify-center mb-4`}
         >
-          <Sparkles className="w-7 h-7" />
+          <Sparkles className="w-6 h-6" />
         </div>
-        <h3 style={{ fontWeight: 900, fontSize: '22px', letterSpacing: '-0.02em' }}>
+        <h3 className="aora-card-title" style={{ fontWeight: 900, fontSize: '22px', letterSpacing: '-0.02em' }}>
           {title}
         </h3>
-        <p className={`mt-2 ${accent ? 'text-white/70' : 'text-[#0A1F44]/70'}`}>{desc}</p>
+        <p className="aora-card-muted mt-2 text-sm leading-relaxed flex-1">{desc}</p>
       </div>
     </div>
   )
@@ -579,13 +577,8 @@ function ProgramCard({
 
 function TestimonialCard({ item }: { item: Testimonial }) {
   return (
-    <div className="group relative rounded-3xl bg-[#F7F7F9] border border-[#0A1F44]/5 px-5 pt-8 pb-6 text-center overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-[#0A1F44]/10 hover:border-[#E63946]/40">
-      <div className="pointer-events-none absolute inset-y-0 -left-2/3 w-1/2 bg-white/70 skew-x-[-20deg] opacity-0 group-hover:opacity-100 group-hover:translate-x-[360%] transition-all duration-700" />
-      <div className="absolute left-1/2 top-5 -translate-x-1/2 -translate-y-3 rounded-full bg-[#0A1F44] text-white px-3 py-1 text-[10px] uppercase tracking-widest opacity-0 group-hover:opacity-100 group-hover:-translate-y-5 transition-all duration-300 z-10" style={{ fontWeight: 800 }}>
-        Alumni
-      </div>
-
-      <div className="relative mx-auto w-24 h-24 rounded-full p-1 bg-white shadow-lg shadow-[#0A1F44]/10 transition-all duration-300 group-hover:scale-110 group-hover:shadow-[#E63946]/25">
+    <div className="aora-card group relative rounded-3xl px-5 pt-8 pb-6 text-center overflow-hidden h-full">
+      <div className="relative mx-auto w-24 h-24 rounded-full p-1 bg-white shadow-md transition-transform duration-300 group-hover:scale-105">
         <ImageWithFallback
           src={item.image_url}
           alt={item.alumni_name}
@@ -593,13 +586,13 @@ function TestimonialCard({ item }: { item: Testimonial }) {
         />
       </div>
 
-      <h3 className="mt-5 text-[#0A1F44]" style={{ fontWeight: 900, fontSize: 18, letterSpacing: '-0.02em' }}>
+      <h3 className="aora-card-title mt-5" style={{ fontWeight: 900, fontSize: 18, letterSpacing: '-0.02em' }}>
         {item.alumni_name}
       </h3>
-      <p className="mt-1 text-[#E63946] text-xs uppercase tracking-wider" style={{ fontWeight: 800 }}>
+      <p className="aora-card-accent mt-1 text-xs uppercase tracking-wider" style={{ fontWeight: 800 }}>
         {item.profile}
       </p>
-      <p className="mt-4 text-[#0A1F44]/65 text-sm leading-relaxed">
+      <p className="aora-card-muted mt-4 text-sm leading-relaxed">
         "{item.comment}"
       </p>
     </div>

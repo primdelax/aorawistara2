@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, X, ChevronLeft, ChevronRight, RefreshCw, Image as ImageIcon } from 'lucide-react'
 import { AmbientGlow, ScrollReveal } from './ScrollReveal'
 import { galleryApi, type GalleryItem } from '../lib/api'
+import { useSettings } from '../hooks/useSettings'
 
 interface CategoryGroup {
   id: string
@@ -286,6 +287,7 @@ function CategoryDetail({
 
 // ─── Main GaleriPage ────────────────────────────────────────────────────────
 export function GaleriPage() {
+  const { settings } = useSettings()
   const [items, setItems] = useState<GalleryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -330,17 +332,16 @@ export function GaleriPage() {
         <AmbientGlow className="galeri-hero-blob galeri-hero-blob-2" duration={20} delay={1} driftX={26} driftY={-16} />
         <div className="galeri-hero-inner">
           <ScrollReveal>
-            <span className="galeri-hero-badge">Dokumentasi</span>
+            <span className="galeri-hero-badge">{settings.galeri_hero_badge || 'Dokumentasi'}</span>
           </ScrollReveal>
           <ScrollReveal delay={0.08}>
             <h1 className="galeri-hero-title">
-              Galeri <span className="galeri-hero-accent">Kegiatan</span>
+              {settings.galeri_hero_title || 'Galeri Kegiatan'}
             </h1>
           </ScrollReveal>
           <ScrollReveal delay={0.16}>
             <p className="galeri-hero-subtitle">
-              Pilih kategori di bawah untuk menjelajahi momen-momen luar biasa
-              dari komunitas <strong>Aora</strong>.
+              {settings.galeri_hero_desc || 'Pilih kategori di bawah untuk menjelajahi momen-momen luar biasa dari komunitas Aora.'}
             </p>
           </ScrollReveal>
         </div>
@@ -348,7 +349,7 @@ export function GaleriPage() {
 
       <section className="galeri-cat-section">
         <ScrollReveal className="galeri-cat-header">
-          <h2 className="galeri-cat-heading">Pilih Kategori</h2>
+          <h2 className="galeri-cat-heading">{settings.galeri_cat_heading || 'Pilih Kategori'}</h2>
           <p className="galeri-cat-sub">
             {loading ? 'Memuat galeri...' : `${categories.length} kategori tersedia`}
           </p>

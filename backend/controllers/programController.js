@@ -3,6 +3,51 @@ const { sendSuccess, sendCreated, sendPaginated, sendError, sendNotFound } = req
 const { generateSlug, getPagination, buildPaginationMeta } = require("../utils/helpers");
 const { buildImageUrl, uploadImageToStorage, deleteImageFromStorage } = require("../utils/upload");
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^\d{2}:\d{2}(:\d{2})?$/;
+
+const formatIndonesianDate = (isoDate) => {
+  if (!isoDate || !DATE_RE.test(isoDate)) return "";
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (Number.isNaN(dt.getTime())) return isoDate;
+  return new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(dt);
+};
+
+const normalizeTimeHHMM = (raw) => {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  if (TIME_RE.test(s)) return s.slice(0, 5);
+  return "";
+};
+
+const formatDisplayTimeRange = (startTime, endTime, fallback = "") => {
+  const s = normalizeTimeHHMM(startTime);
+  const e = normalizeTimeHHMM(endTime);
+  if (s && e) return `${s.replace(":", ".")}–${e.replace(":", ".")}`;
+  if (s) return s.replace(":", ".");
+  return String(fallback || "").trim();
+};
+
+const toIsoDateString = (val) => {
+  if (!val) return null;
+  if (val instanceof Date) {
+    // Gunakan komponen lokal agar tidak bergeser -1 hari pada timezone positif (UTC+7)
+    const y = val.getFullYear();
+    const m = String(val.getMonth() + 1).padStart(2, "0");
+    const d = String(val.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  const s = String(val).slice(0, 10);
+  return DATE_RE.test(s) ? s : null;
+};
+
 const parseSchedules = (value) => {
   if (!value) return [];
 
@@ -12,24 +57,72 @@ const parseSchedules = (value) => {
   } catch {
     const err = new Error("Format jadwal tidak valid.");
     err.statusCode = 400;
+    err.expose = true;
     throw err;
   }
 
   if (!Array.isArray(parsed)) {
     const err = new Error("Jadwal harus berupa daftar.");
     err.statusCode = 400;
+    err.expose = true;
     throw err;
   }
 
-  return parsed
-    .map((item, index) => ({
-      day: String(item.day || "").trim(),
-      time: String(item.time || "").trim(),
-      note: String(item.note || "").trim(),
+  const out = [];
+  for (let index = 0; index < parsed.length && out.length < 20; index++) {
+    const item = parsed[index] || {};
+    const scheduleDate = toIsoDateString(item.schedule_date);
+    const startTime = normalizeTimeHHMM(item.start_time);
+    const endTime = normalizeTimeHHMM(item.end_time);
+    const legacyDay = String(item.day || "").trim();
+    const legacyTime = String(item.time || "").trim();
+    const note = String(item.note || "").trim();
+
+    if (!scheduleDate && !legacyDay && !startTime && !endTime && !legacyTime && !note) {
+      continue;
+    }
+
+    if (item.schedule_date && !scheduleDate) {
+      const err = new Error("Format tanggal jadwal harus YYYY-MM-DD.");
+      err.statusCode = 400;
+      err.expose = true;
+      throw err;
+    }
+
+    if (startTime && endTime && endTime <= startTime) {
+      const err = new Error("Jam selesai harus lebih besar dari jam mulai.");
+      err.statusCode = 400;
+      err.expose = true;
+      throw err;
+    }
+
+    const dayText = scheduleDate ? formatIndonesianDate(scheduleDate) : legacyDay;
+    const timeText =
+      startTime && endTime
+        ? formatDisplayTimeRange(startTime, endTime)
+        : startTime
+        ? formatDisplayTimeRange(startTime, "")
+        : legacyTime;
+
+    if (!dayText || !timeText) {
+      const err = new Error("Setiap jadwal wajib memiliki tanggal (atau hari lama) dan jam mulai–selesai.");
+      err.statusCode = 400;
+      err.expose = true;
+      throw err;
+    }
+
+    out.push({
+      schedule_date: scheduleDate,
+      start_time: startTime || null,
+      end_time: endTime || null,
+      day: dayText.slice(0, 50),
+      time: timeText.slice(0, 100),
+      note,
       sort_order: Number.isInteger(Number(item.sort_order)) ? Number(item.sort_order) : index,
-    }))
-    .filter((item) => item.day && item.time)
-    .slice(0, 20);
+    });
+  }
+
+  return out;
 };
 
 const attachSchedules = async (programs) => {
@@ -39,7 +132,7 @@ const attachSchedules = async (programs) => {
   let rows = [];
   try {
     [rows] = await pool.query(
-      `SELECT id, program_id, day, time, note, sort_order
+      `SELECT id, program_id, day, time, schedule_date::text AS schedule_date, start_time::text AS start_time, end_time::text AS end_time, note, sort_order
        FROM program_schedules
        WHERE program_id IN (?)
        ORDER BY sort_order ASC, id ASC`,
@@ -51,10 +144,16 @@ const attachSchedules = async (programs) => {
 
   const schedulesByProgram = rows.reduce((acc, row) => {
     if (!acc[row.program_id]) acc[row.program_id] = [];
+    const isoDate = toIsoDateString(row.schedule_date);
+    const startTime = normalizeTimeHHMM(row.start_time) || null;
+    const endTime = normalizeTimeHHMM(row.end_time) || null;
     acc[row.program_id].push({
       id: row.id,
-      day: row.day,
-      time: row.time,
+      schedule_date: isoDate,
+      start_time: startTime,
+      end_time: endTime,
+      day: isoDate ? formatIndonesianDate(isoDate) : row.day,
+      time: formatDisplayTimeRange(startTime, endTime, row.time),
       note: row.note,
       sort_order: row.sort_order,
     });
@@ -76,12 +175,15 @@ const replaceSchedules = async (conn, programId, schedules) => {
     programId,
     schedule.day,
     schedule.time,
+    schedule.schedule_date || null,
+    schedule.start_time || null,
+    schedule.end_time || null,
     schedule.note || null,
     schedule.sort_order ?? index,
   ]);
 
   await conn.query(
-    `INSERT INTO program_schedules (program_id, day, time, note, sort_order)
+    `INSERT INTO program_schedules (program_id, day, time, schedule_date, start_time, end_time, note, sort_order)
      VALUES ?`,
     [values]
   );

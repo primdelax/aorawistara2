@@ -64,9 +64,11 @@ export default function App() {
         </motion.main>
         <Footer />
         <button
+          type="button"
           onClick={() => setPage('admin')}
-          title="Admin Panel"
-          className="fixed bottom-6 right-6 z-50 w-12 h-12 rounded-full bg-[#0A1F44] hover:bg-[#E63946] text-white shadow-xl flex items-center justify-center transition-colors"
+          title="Panel Admin"
+          aria-label="Buka Panel Admin"
+          className="fixed bottom-6 right-6 z-50 w-12 h-12 rounded-full bg-[#0A1F44] hover:bg-[#E63946] hover:scale-105 text-white shadow-xl flex items-center justify-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E63946]"
         >
           <Settings className="w-5 h-5" />
         </button>

@@ -43,17 +43,17 @@ export function KontakPage() {
         <div className="relative max-w-7xl mx-auto px-6">
           <ScrollReveal>
             <span className="inline-block px-3 py-1 bg-[#E63946] text-white rounded-full uppercase text-xs" style={{ fontWeight: 800, letterSpacing: "0.15em" }}>
-              Hubungi Kami
+              {settings.kontak_hero_badge || "Hubungi Kami"}
             </span>
           </ScrollReveal>
           <ScrollReveal delay={0.08}>
-            <h1 className="mt-5" style={{ fontWeight: 900, fontSize: "clamp(44px, 7vw, 80px)", lineHeight: 0.95, letterSpacing: "-0.04em" }}>
-              Mari <span className="text-[#E63946]">Terhubung</span>
+            <h1 className="mt-5" style={{ fontWeight: 900, fontSize: "clamp(44px, 7vw, 80px)", lineHeight: 0.98, letterSpacing: "-0.04em" }}>
+              {settings.kontak_hero_title || "Mari Terhubung"}
             </h1>
           </ScrollReveal>
           <ScrollReveal delay={0.16}>
-            <p className="mt-5 text-white/70 max-w-2xl">
-              Tim Aora siap menjawab pertanyaanmu. Konsultasi gratis dan respon cepat via WhatsApp.
+            <p className="mt-5 text-white/75 max-w-2xl">
+              {settings.kontak_hero_desc || "Tim Aora siap menjawab pertanyaanmu. Konsultasi gratis dan respon cepat via WhatsApp."}
             </p>
           </ScrollReveal>
         </div>
@@ -83,8 +83,8 @@ export function KontakPage() {
             </ScrollReveal>
 
             <ScrollReveal delay={0.08}>
-            <div className="mt-6 bg-[#F7F7F9] rounded-3xl p-8">
-              <h3 className="text-[#0A1F44]" style={{ fontWeight: 900, fontSize: "22px", letterSpacing: "-0.02em" }}>
+            <div className="aora-card mt-6 rounded-3xl p-8">
+              <h3 className="aora-card-title" style={{ fontWeight: 900, fontSize: "22px", letterSpacing: "-0.02em" }}>
                 Informasi Kontak
               </h3>
               <div className="mt-5 space-y-4">
@@ -97,8 +97,8 @@ export function KontakPage() {
             </ScrollReveal>
 
             <ScrollReveal delay={0.16}>
-            <div className="mt-6 bg-[#0A1F44] text-white rounded-3xl p-8">
-              <h3 className="text-[#E63946] uppercase text-xs tracking-widest" style={{ fontWeight: 800, letterSpacing: "0.2em" }}>
+            <div className="aora-card mt-6 rounded-3xl p-8">
+              <h3 className="aora-card-accent uppercase text-xs tracking-widest" style={{ fontWeight: 800, letterSpacing: "0.2em" }}>
                 Sosial Media
               </h3>
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -141,10 +141,10 @@ export function KontakPage() {
                 style={{ border: 0 }}
                 loading="lazy"
               />
-              <div className="absolute top-4 left-4 bg-white px-4 py-3 rounded-2xl shadow-xl">
-                <p className="text-[#E63946] uppercase text-xs" style={{ fontWeight: 800, letterSpacing: "0.15em" }}>Lokasi</p>
-                <p className="text-[#0A1F44]" style={{ fontWeight: 800 }}>{address}</p>
-                <a href={mapLink} target="_blank" rel="noreferrer" className="text-[#E63946] text-xs mt-1 inline-block" style={{ fontWeight: 800 }}>
+              <div className="aora-card absolute top-4 left-4 px-4 py-3 rounded-2xl shadow-xl">
+                <p className="aora-card-accent uppercase text-xs" style={{ fontWeight: 800, letterSpacing: "0.15em" }}>Lokasi</p>
+                <p className="aora-card-title text-sm" style={{ fontWeight: 800 }}>{address}</p>
+                <a href={mapLink} target="_blank" rel="noreferrer" className="aora-card-accent text-xs mt-1 inline-block hover:underline" style={{ fontWeight: 800 }}>
                   Buka Google Maps
                 </a>
               </div>
@@ -158,13 +158,13 @@ export function KontakPage() {
         <AmbientGlow className="pointer-events-none absolute -top-20 left-1/4 w-[500px] h-[500px] rounded-full bg-[#E63946]/15 blur-3xl" duration={20} driftX={36} driftY={-18} />
         <div className="relative max-w-4xl mx-auto px-6 text-center">
           <ScrollReveal>
-          <h2 style={{ fontWeight: 900, fontSize: "clamp(36px, 5vw, 56px)", lineHeight: 1, letterSpacing: "-0.03em" }}>
-            Siap memulai perjalanan <span className="text-[#E63946]">luar biasa?</span>
+          <h2 style={{ fontWeight: 900, fontSize: "clamp(36px, 5vw, 56px)", lineHeight: 1.02, letterSpacing: "-0.03em" }}>
+            {settings.kontak_cta_title || "Siap memulai perjalanan luar biasa?"}
           </h2>
           </ScrollReveal>
           <ScrollReveal delay={0.08}>
-          <p className="mt-5 text-white/70 max-w-xl mx-auto">
-            Tim kami akan membantumu memilih program yang paling sesuai. Gratis dan tanpa komitmen.
+          <p className="mt-5 text-white/75 max-w-xl mx-auto">
+            {settings.kontak_cta_desc || "Tim kami akan membantumu memilih program yang paling sesuai. Gratis dan tanpa komitmen."}
           </p>
           </ScrollReveal>
           <ScrollReveal delay={0.16}>
@@ -187,17 +187,17 @@ export function KontakPage() {
 function ContactRow({ icon, label, value, href }: { icon: ReactNode; label: string; value: string; href?: string }) {
   return (
     <div className="flex items-start gap-4">
-      <div className="w-10 h-10 rounded-xl bg-[#E63946] text-white flex items-center justify-center shrink-0">
+      <div className="aora-card-icon-red w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
         {icon}
       </div>
       <div>
-        <p className="text-[#0A1F44]/60 uppercase text-xs" style={{ fontWeight: 700, letterSpacing: "0.15em" }}>{label}</p>
+        <p className="aora-card-muted uppercase text-xs" style={{ fontWeight: 700, letterSpacing: "0.15em" }}>{label}</p>
         {href ? (
-          <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noreferrer" : undefined} className="text-[#0A1F44] hover:text-[#E63946]" style={{ fontWeight: 700 }}>
+          <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noreferrer" : undefined} className="aora-card-title hover:underline" style={{ fontWeight: 700 }}>
             {value}
           </a>
         ) : (
-          <p className="text-[#0A1F44]" style={{ fontWeight: 700 }}>{value}</p>
+          <p className="aora-card-title" style={{ fontWeight: 700 }}>{value}</p>
         )}
       </div>
     </div>
@@ -208,11 +208,11 @@ function SocialRow({ icon, label, value, href }: { icon: ReactNode; label: strin
   if (!href) return null;
 
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-3 bg-white/5 hover:bg-[#E63946] transition-colors rounded-xl px-4 py-3">
-      <div className="text-[#E63946]">{icon}</div>
-      <div>
-        <p className="text-white/60 text-xs uppercase" style={{ fontWeight: 700, letterSpacing: "0.1em" }}>{label}</p>
-        <p style={{ fontWeight: 700 }}>{value}</p>
+    <a href={href} target="_blank" rel="noreferrer" className="aora-card-sub flex items-center gap-3 border hover:border-[#E63946] transition-colors rounded-xl px-4 py-3">
+      <div className="aora-card-accent shrink-0">{icon}</div>
+      <div className="min-w-0">
+        <p className="aora-card-muted text-xs uppercase" style={{ fontWeight: 700, letterSpacing: "0.1em" }}>{label}</p>
+        <p className="aora-card-title text-sm truncate" style={{ fontWeight: 700 }}>{value}</p>
       </div>
     </a>
   );
