@@ -109,14 +109,14 @@ function ProgramCard({ program, index }: { program: Program; index: number }) {
   const imageSrc = getImageSrc(program.image_url);
 
   return (
-    <div className="aora-card group rounded-2xl overflow-hidden flex flex-col h-full">
+    <div className="aora-static-card rounded-2xl overflow-hidden flex flex-col h-full">
       <div className="relative h-48 bg-[#0A1F44]/5 overflow-hidden shrink-0">
         {imageSrc && !imgError ? (
           <img
             src={imageSrc}
             alt={program.title}
             onError={() => setImgError(true)}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className="w-full h-full object-cover"
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[#0A1F44]/25">
@@ -206,12 +206,32 @@ function SkeletonCard() {
   );
 }
 
+const VALID_PROGRAM_TYPES = new Set(["intensif", "short_course", "reguler"]);
+
+const readProgramTypeFromUrl = (): string => {
+  const raw = new URLSearchParams(window.location.search).get("jenis") || "";
+  return VALID_PROGRAM_TYPES.has(raw) ? raw : "intensif";
+};
+
 export function ProgramPage() {
   const { settings } = useSettings();
   const [programs, setPrograms] = useState<Program[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedType, setSelectedType] = useState<string>("intensif");
+  const [selectedType, setSelectedType] = useState<string>(() => readProgramTypeFromUrl());
+
+  const selectProgramType = (type: string) => {
+    setSelectedType(type);
+    const params = new URLSearchParams(window.location.search);
+    params.set("jenis", type);
+    window.history.replaceState(null, "", `/program?${params.toString()}`);
+  };
+
+  useEffect(() => {
+    const onPopState = () => setSelectedType(readProgramTypeFromUrl());
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   const programTypes: ProgramTypeConfig[] = useMemo(
     () => [
@@ -305,7 +325,7 @@ export function ProgramPage() {
         </div>
       </section>
 
-      {/* 3 Program Type Cards — Bold Minimalist White -> Black on hover */}
+      {/* 3 Program Type Cards — Interaktif klik-able, Putih -> Navy saat hover */}
       <section className="py-16 bg-[#F4F6FA]">
         <div className="max-w-7xl mx-auto px-6">
           <ScrollReveal className="mb-10">
@@ -333,7 +353,7 @@ export function ProgramPage() {
                     pt={pt}
                     active={selectedType === pt.key}
                     count={count}
-                    onSelect={() => setSelectedType(pt.key)}
+                    onSelect={() => selectProgramType(pt.key)}
                   />
                 </ScrollReveal>
               );

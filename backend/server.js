@@ -81,32 +81,80 @@ app.use(
 );
 
 // ================================================
-// RATE LIMITER
+// CLIENT IP HELPER & RATE LIMITER
+// - Request publik GET/HEAD/OPTIONS dan /api/health TIDAK dibatasi agar
+//   pengunjung umum (termasuk orang tua murid) tidak pernah kena blokir 15 menit.
+// - Rate limit ketat hanya pada percobaan login gagal & endpoint registrasi.
+// - Endpoint mutasi (POST/PUT/PATCH/DELETE selain auth) diberi batas longgar.
+// - Di Vercel, IP klien asli diambil dari header edge Vercel agar tidak semua
+//   pengunjung dianggap satu IP yang sama.
 // ================================================
-const limiter = rateLimit({
-  windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000, // 15 menit
-  max: parseInt(process.env.RATE_LIMIT_MAX) || 100,
+const normalizeIp = (raw) => {
+  if (!raw || typeof raw !== "string") return "";
+  return raw.split(",")[0].trim().replace(/^::ffff:/i, "");
+};
+
+const getClientIp = (req) => {
+  if (process.env.VERCEL) {
+    return (
+      normalizeIp(req.headers["x-vercel-forwarded-for"]) ||
+      normalizeIp(req.headers["x-real-ip"]) ||
+      normalizeIp(req.headers["x-forwarded-for"]) ||
+      normalizeIp(req.ip) ||
+      "unknown"
+    );
+  }
+  return normalizeIp(req.ip) || normalizeIp(req.socket?.remoteAddress) || "unknown";
+};
+
+const writeLimiter = rateLimit({
+  windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS, 10) || 15 * 60 * 1000, // 15 menit
+  max: parseInt(process.env.RATE_LIMIT_MAX, 10) || 300,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: getClientIp,
+  skip: (req) =>
+    req.method === "GET" ||
+    req.method === "HEAD" ||
+    req.method === "OPTIONS" ||
+    req.path === "/health" ||
+    req.path === "/auth/login" ||
+    req.path === "/auth/register",
   message: {
     success: false,
-    message: "Terlalu banyak request. Coba lagi setelah 15 menit.",
+    message: "Terlalu banyak perubahan data dalam waktu singkat. Silakan tunggu sebentar lalu coba lagi.",
   },
 });
 
-// Rate limit ketat untuk auth
+// Rate limit ketat khusus percobaan login gagal & registrasi
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
+  windowMs: parseInt(process.env.AUTH_RATE_LIMIT_WINDOW_MS, 10) || 15 * 60 * 1000, // 15 menit
+  max: parseInt(process.env.AUTH_RATE_LIMIT_MAX, 10) || 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: getClientIp,
   message: {
     success: false,
-    message: "Terlalu banyak percobaan login. Coba lagi setelah 15 menit.",
+    message: "Terlalu banyak percobaan login yang gagal. Silakan tunggu 15 menit lalu coba lagi.",
   },
 });
 
-app.use("/api/", limiter);
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: getClientIp,
+  message: {
+    success: false,
+    message: "Pendaftaran akun publik dinonaktifkan. Hubungi administrator.",
+  },
+});
+
+app.use("/api/", writeLimiter);
 app.use("/api/auth/login", authLimiter);
-app.use("/api/auth/register", authLimiter);
+app.use("/api/auth/register", registerLimiter);
 
 // ================================================
 // GENERAL MIDDLEWARE

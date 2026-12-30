@@ -135,7 +135,7 @@ export function AdminLogin({ onLogin, onBack }: { onLogin: () => void; onBack: (
             <button
               type="button"
               onClick={onBack}
-              className="w-full border border-[#0A1F44]/15 hover:bg-[#0B0D12] hover:text-white hover:border-[#0B0D12] text-[#0A1F44] py-3 rounded-xl mt-2 transition-colors flex items-center justify-center gap-2"
+              className="w-full border border-[#0A1F44]/15 hover:bg-[#0A1F44] hover:text-white hover:border-[#0A1F44] text-[#0A1F44] py-3 rounded-xl mt-2 transition-colors flex items-center justify-center gap-2"
               style={{ fontWeight: 700, fontSize: 14 }}
             >
               <ArrowLeft className="w-4 h-4" />

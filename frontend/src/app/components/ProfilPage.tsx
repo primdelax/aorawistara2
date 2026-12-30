@@ -135,7 +135,7 @@ export function ProfilPage() {
           </ScrollReveal>
 
           <ScrollReveal direction="tilt" tilt={-1} delay={0.08} className="mb-8">
-          <div className="aora-card rounded-3xl p-10 md:p-14 relative overflow-hidden">
+          <div className="aora-static-card rounded-3xl p-10 md:p-14 relative overflow-hidden">
             <div className="relative">
               <div className="inline-flex items-center gap-3 mb-4">
                 <Eye className="aora-card-accent w-7 h-7" />
@@ -206,7 +206,7 @@ export function ProfilPage() {
 
 function MissionCard({ num, title, desc }: { num: string; title: string; desc: string }) {
   return (
-    <div className="aora-card rounded-3xl p-8 h-full">
+    <div className="aora-static-card rounded-3xl p-8 h-full">
       <div className="flex items-start gap-5">
         <span
           className="aora-card-accent tabular-nums"
@@ -238,7 +238,7 @@ function FeatureCard({
   desc: string
 }) {
   return (
-    <div className="aora-card rounded-3xl p-7 h-full">
+    <div className="aora-static-card rounded-3xl p-7 h-full">
       <div className="aora-card-icon-red w-14 h-14 rounded-2xl flex items-center justify-center mb-5">
         {icon}
       </div>

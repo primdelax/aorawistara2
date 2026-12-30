@@ -78,6 +78,15 @@ export function setStoredUser(u: AdminUser) {
   localStorage.setItem('aora_user', JSON.stringify(u))
 }
 
+export class ApiError extends Error {
+  status?: number
+  constructor(message: string, status?: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
 async function request<T>(
   method: string,
   path: string,
@@ -101,7 +110,7 @@ async function request<T>(
         : undefined,
     })
   } catch {
-    throw new Error('Koneksi ke backend gagal. Pastikan server backend sudah berjalan.')
+    throw new ApiError('Koneksi ke backend gagal. Pastikan server backend sudah berjalan.')
   }
 
   const contentType = res.headers.get('content-type')
@@ -111,12 +120,23 @@ async function request<T>(
     try {
       json = await res.json()
     } catch {
-      throw new Error('Respons dari server tidak valid (format JSON rusak).')
+      throw new ApiError('Respons dari server tidak valid (format JSON rusak).', res.status)
     }
   } else {
     const text = await res.text().catch(() => '')
     if (!res.ok) {
-      throw new Error(`Server error (${res.status}): ${text || res.statusText || 'Gagal memproses request'}`)
+      if (
+        (res.status === 502 || res.status === 503 || res.status === 504) &&
+        (!text || /bad gateway|gateway timeout|service unavailable/i.test(text))
+      ) {
+        throw new ApiError(
+          import.meta.env.DEV
+            ? `Koneksi ke server backend gagal (${res.status}). Pastikan backend sudah berjalan di port 5000 lalu klik Coba Lagi.`
+            : `Server sedang tidak dapat dijangkau (${res.status}). Silakan tunggu sebentar lalu coba lagi.`,
+          res.status
+        )
+      }
+      throw new ApiError(`Server error (${res.status}): ${text || res.statusText || 'Gagal memproses request'}`, res.status)
     }
     try {
       json = text ? JSON.parse(text) : {}
@@ -126,14 +146,20 @@ async function request<T>(
   }
 
   if (!res.ok) {
+    if (res.status === 429 && method.toUpperCase() === 'GET') {
+      throw new ApiError(
+        'Permintaan sedang padat. Silakan tunggu beberapa detik lalu muat ulang.',
+        429
+      )
+    }
     // Tampilkan pesan validasi rinci bila backend mengembalikan errors map
     if (json?.errors && typeof json.errors === 'object') {
       const firstErr = Object.values(json.errors).flat()[0]
       if (typeof firstErr === 'string' && firstErr.trim()) {
-        throw new Error(firstErr)
+        throw new ApiError(firstErr, res.status)
       }
     }
-    throw new Error(json?.message || 'Permintaan gagal')
+    throw new ApiError(json?.message || 'Permintaan gagal', res.status)
   }
   return json
 }

@@ -7,6 +7,7 @@ import { ArrowLeft, X, ChevronLeft, ChevronRight, RefreshCw, Image as ImageIcon 
 import { AmbientGlow, ScrollReveal } from './ScrollReveal'
 import { galleryApi, type GalleryItem } from '../lib/api'
 import { useSettings } from '../hooks/useSettings'
+import { buildPagePath, navigateToPath, parseRoute } from '../lib/router'
 
 interface CategoryGroup {
   id: string
@@ -291,7 +292,21 @@ export function GaleriPage() {
   const [items, setItems] = useState<GalleryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(() => parseRoute().galleryCategory)
+
+  const selectCategory = (id: string | null) => {
+    setSelectedId(id)
+    navigateToPath(buildPagePath('galeri', { galleryCategory: id }))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    const onPopState = () => {
+      setSelectedId(parseRoute().galleryCategory)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
 
   const load = async () => {
     setLoading(true)
@@ -320,8 +335,17 @@ export function GaleriPage() {
     return (
       <CategoryDetail
         category={selected}
-        onBack={() => setSelectedId(null)}
+        onBack={() => selectCategory(null)}
       />
+    )
+  }
+
+  if (loading && selectedId) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-[#0A1F44]/50 px-6">
+        <RefreshCw className="w-7 h-7 animate-spin mb-3" />
+        <p className="text-sm font-semibold">Memuat detail galeri...</p>
+      </div>
     )
   }
 
@@ -383,7 +407,7 @@ export function GaleriPage() {
                 <button
                   type="button"
                   className="galeri-cat-card"
-                  onClick={() => setSelectedId(cat.id)}
+                  onClick={() => selectCategory(cat.id)}
                   aria-label={`Lihat kategori ${cat.name}`}
                 >
                   <img src={cat.cover} alt={cat.name} className="galeri-cat-card-img" />

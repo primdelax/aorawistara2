@@ -96,6 +96,7 @@ export function AdminProgram() {
   const [saving, setSaving] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState<Program | null>(null)
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null)
+  const [loadError, setLoadError] = useState('')
   const [formError, setFormError] = useState('')
 
   const [form, setForm] = useState({
@@ -119,6 +120,7 @@ export function AdminProgram() {
 
   const load = async () => {
     setLoading(true)
+    setLoadError('')
     try {
       const [progs, cats] = await Promise.all([
         programApi.getAll({ search: search || undefined }),
@@ -127,14 +129,15 @@ export function AdminProgram() {
       setPrograms(progs)
       setCategories(cats)
     } catch (e: unknown) {
-      showToast('err', e instanceof Error ? e.message : 'Gagal memuat data')
+      setLoadError(e instanceof Error ? e.message : 'Gagal memuat data program.')
     } finally {
       setLoading(false)
     }
   }
 
   useEffect(() => {
-    load()
+    const t = window.setTimeout(() => { load() }, search ? 300 : 0)
+    return () => window.clearTimeout(t)
   }, [search])
 
   const openAdd = (programType = 'reguler') => {
@@ -292,7 +295,16 @@ export function AdminProgram() {
         </div>
       )}
 
-      {/* 3 Kartu Jenis Program — PUTIH awal, HITAM saat hover */}
+      {loadError && (
+        <div className="mb-5 bg-red-50/80 border border-red-200 text-red-700 rounded-2xl px-5 py-4 text-sm flex items-center justify-between gap-3 flex-wrap">
+          <span className="font-semibold">{loadError}</span>
+          <button type="button" onClick={load} className="inline-flex items-center gap-1.5 bg-[#0A1F44] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[#13326B] transition-colors">
+            <RefreshCw className="w-3.5 h-3.5" /> Coba Lagi
+          </button>
+        </div>
+      )}
+
+      {/* 3 Kartu Jenis Program — PUTIH awal, NAVY saat hover */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
         {programTypes.map((pt) => {
           const Icon = pt.icon
@@ -356,7 +368,7 @@ export function AdminProgram() {
           type="button"
           onClick={load}
           aria-label="Muat ulang daftar program"
-          className="w-11 h-11 rounded-xl bg-[#F4F6FA] flex items-center justify-center text-[#0A1F44]/65 hover:bg-[#0B0D12] hover:text-white transition-colors"
+          className="w-11 h-11 rounded-xl bg-[#F4F6FA] flex items-center justify-center text-[#0A1F44]/65 hover:bg-[#0A1F44] hover:text-white transition-colors"
         >
           <RefreshCw className="w-4 h-4" />
         </button>
@@ -520,7 +532,7 @@ export function AdminProgram() {
                   <button
                     type="button"
                     onClick={addSchedule}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A1F44] hover:bg-[#0B0D12] text-white text-xs transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A1F44] hover:bg-[#13326B] text-white text-xs transition-colors"
                     style={{ fontWeight: 800 }}
                   >
                     <Plus className="w-4 h-4" /> Tambah Jadwal
@@ -728,7 +740,7 @@ export function AdminProgram() {
                         type="button"
                         onClick={() => openEdit(p)}
                         aria-label={`Edit ${p.title}`}
-                        className="w-9 h-9 rounded-lg bg-[#0A1F44]/6 hover:bg-[#0B0D12] hover:text-white text-[#0A1F44] flex items-center justify-center transition-colors"
+                        className="w-9 h-9 rounded-lg bg-[#0A1F44]/6 hover:bg-[#0A1F44] hover:text-white text-[#0A1F44] flex items-center justify-center transition-colors"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>

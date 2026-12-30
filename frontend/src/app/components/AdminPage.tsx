@@ -2,12 +2,14 @@
 import { useState, useEffect, useMemo } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import {
+  ApiError,
   authApi,
   hasPermission,
   formatAccessLabel,
   type AdminUser,
   type PermissionKey,
 } from '../lib/api'
+import { buildAdminMenuPath, navigateToPath, parseRoute, type AdminMenuKey } from '../lib/router'
 import { AdminLogin } from './admin/AdminLogin'
 import { AdminDashboard } from './admin/AdminDashboard'
 import { AdminProgram } from './admin/AdminProgram'
@@ -31,14 +33,7 @@ import {
   X,
 } from 'lucide-react'
 
-type MenuKey =
-  | 'dashboard'
-  | 'program'
-  | 'foto_homepage'
-  | 'program_unggulan'
-  | 'testimoni'
-  | 'galeri'
-  | 'pengaturan'
+type MenuKey = AdminMenuKey
 
 interface MenuItem {
   key: MenuKey
@@ -80,23 +75,60 @@ const SUBS: Record<MenuKey, string> = {
 
 export function AdminPage({ onExit }: { onExit: () => void }) {
   const reduceMotion = useReducedMotion()
-  const [loggedIn, setLoggedIn] = useState(false)
-  const [active, setActive] = useState<MenuKey>('dashboard')
-  const [user, setUser] = useState<AdminUser | null>(authApi.getUser())
+  const [loggedIn, setLoggedIn] = useState<boolean>(() => authApi.isLoggedIn())
+  const [active, setActive] = useState<MenuKey>(() => parseRoute().adminMenu)
+  const [user, setUser] = useState<AdminUser | null>(() => authApi.getUser())
+  const [authChecking, setAuthChecking] = useState<boolean>(() => authApi.isLoggedIn())
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   useEffect(() => {
-    if (!authApi.isLoggedIn()) return
+    const onPopState = () => {
+      const parsed = parseRoute()
+      if (parsed.page === 'admin' && !parsed.isAdminLoginPath) {
+        setActive(parsed.adminMenu)
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  useEffect(() => {
+    if (!authApi.isLoggedIn()) {
+      setLoggedIn(false)
+      setAuthChecking(false)
+      navigateToPath('/admin/login', true)
+      return
+    }
+    let alive = true
     setLoggedIn(true)
     setUser(authApi.getUser())
+    setAuthChecking(true)
+    const parsed = parseRoute()
+    if (parsed.isAdminLoginPath || window.location.pathname.replace(/\/+$/, '') === '/admin') {
+      navigateToPath(buildAdminMenuPath(parsed.adminMenu), true)
+    }
     authApi
       .me()
-      .then((fresh) => setUser(fresh))
-      .catch(() => {
-        authApi.logout()
-        setLoggedIn(false)
-        setUser(null)
+      .then((fresh) => {
+        if (!alive) return
+        setUser(fresh)
+        setLoggedIn(true)
       })
+      .catch((err: unknown) => {
+        if (!alive) return
+        // Hanya hapus sesi bila token benar-benar tidak valid/ditolak (401/403),
+        // bukan saat gangguan koneksi sementara.
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          authApi.logout()
+          setLoggedIn(false)
+          setUser(null)
+          navigateToPath('/admin/login', true)
+        }
+      })
+      .finally(() => {
+        if (alive) setAuthChecking(false)
+      })
+    return () => { alive = false }
   }, [])
 
   const visibleMenu = useMemo(
@@ -105,15 +137,20 @@ export function AdminPage({ onExit }: { onExit: () => void }) {
   )
 
   useEffect(() => {
+    if (authChecking || !user) return
     if (!visibleMenu.some((m) => m.key === active)) {
       setActive('dashboard')
+      if (loggedIn) navigateToPath(buildAdminMenuPath('dashboard'), true)
     }
-  }, [visibleMenu, active])
+  }, [visibleMenu, active, authChecking, user, loggedIn])
 
   const handleLogin = () => {
-    setUser(authApi.getUser())
+    const nextUser = authApi.getUser()
+    setUser(nextUser)
     setActive('dashboard')
     setLoggedIn(true)
+    setAuthChecking(false)
+    navigateToPath(buildAdminMenuPath('dashboard'), true)
   }
 
   const handleLogout = async () => {
@@ -126,6 +163,7 @@ export function AdminPage({ onExit }: { onExit: () => void }) {
   const selectMenu = (key: MenuKey) => {
     setActive(key)
     setSidebarOpen(false)
+    navigateToPath(buildAdminMenuPath(key))
   }
 
   if (!loggedIn) return <AdminLogin onLogin={handleLogin} onBack={onExit} />
@@ -287,7 +325,7 @@ export function AdminPage({ onExit }: { onExit: () => void }) {
           transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
           className="flex-1 p-4 sm:p-8"
         >
-          {active === 'dashboard' && <AdminDashboard user={user} onNavigate={(k) => setActive(k as MenuKey)} />}
+          {active === 'dashboard' && <AdminDashboard user={user} onNavigate={(k) => selectMenu(k as MenuKey)} />}
           {active === 'program' && hasPermission(user, 'program') && <AdminProgram />}
           {active === 'foto_homepage' && hasPermission(user, 'foto_homepage') && <AdminHomepagePhotos />}
           {active === 'program_unggulan' && hasPermission(user, 'program_unggulan') && <AdminFeaturedPrograms />}

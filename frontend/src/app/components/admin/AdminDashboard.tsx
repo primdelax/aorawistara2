@@ -87,7 +87,7 @@ export function AdminDashboard({
 
   return (
     <div>
-      {/* 3 Kartu Statistik Atas — awal PUTIH semua, hover HITAM halus */}
+      {/* 3 Kartu Statistik Atas — awal PUTIH semua, hover NAVY halus */}
       <div className="grid sm:grid-cols-3 gap-5 mb-8">
         <div className="aora-card rounded-2xl p-6">
           <div className="flex items-center justify-between mb-5">
@@ -135,7 +135,7 @@ export function AdminDashboard({
         </div>
       </div>
 
-      {/* Grid Bawah: Panduan Menu (putih->hitam) + Ringkasan Akun (HANYA Full Access) */}
+      {/* Grid Bawah: Panduan Menu (putih->navy) + Ringkasan Akun (HANYA Full Access) */}
       <div className={`grid gap-5 ${fullAccess ? 'lg:grid-cols-2' : 'grid-cols-1'}`}>
         <div className="aora-card rounded-2xl p-6">
           <h3 className="aora-card-title mb-4" style={{ fontWeight: 900, fontSize: 18, letterSpacing: '-0.02em' }}>

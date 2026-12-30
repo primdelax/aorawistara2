@@ -11,6 +11,7 @@ export function AdminFeaturedPrograms() {
   const [saving, setSaving] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState<FeaturedProgram | null>(null)
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null)
+  const [loadError, setLoadError] = useState('')
   const [formError, setFormError] = useState('')
   const [form, setForm] = useState({ title: '', description: '', status: 'aktif', sort_order: '0', accent: false })
   const [imgFile, setImgFile] = useState<File | null>(null)
@@ -24,17 +25,21 @@ export function AdminFeaturedPrograms() {
 
   const load = async () => {
     setLoading(true)
+    setLoadError('')
     try {
       const data = await featuredProgramApi.getAll({ search: search || undefined })
       setItems(data)
     } catch (e: unknown) {
-      showToast('err', e instanceof Error ? e.message : 'Gagal memuat program unggulan')
+      setLoadError(e instanceof Error ? e.message : 'Gagal memuat program unggulan.')
     } finally {
       setLoading(false)
     }
   }
 
-  useEffect(() => { load() }, [search])
+  useEffect(() => {
+    const t = window.setTimeout(() => { load() }, search ? 300 : 0)
+    return () => window.clearTimeout(t)
+  }, [search])
 
   const openAdd = () => {
     setEditing(null)
@@ -102,6 +107,15 @@ export function AdminFeaturedPrograms() {
         <div className={`fixed top-6 right-6 z-[100] px-5 py-4 rounded-2xl shadow-xl flex items-center gap-3 text-sm ${toast.type === 'ok' ? 'bg-green-600 text-white' : 'bg-[#E63946] text-white'}`} style={{ fontWeight: 700 }}>
           {toast.type === 'ok' ? <Check className="w-5 h-5" /> : <X className="w-5 h-5" />}
           {toast.msg}
+        </div>
+      )}
+
+      {loadError && (
+        <div className="mb-5 bg-red-50/80 border border-red-200 text-red-700 rounded-2xl px-5 py-4 text-sm flex items-center justify-between gap-3 flex-wrap">
+          <span className="font-semibold">{loadError}</span>
+          <button type="button" onClick={load} className="inline-flex items-center gap-1.5 bg-[#0A1F44] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[#13326B] transition-colors">
+            <RefreshCw className="w-3.5 h-3.5" /> Coba Lagi
+          </button>
         </div>
       )}
 

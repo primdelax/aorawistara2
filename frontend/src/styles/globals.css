@@ -1,10 +1,11 @@
 /* =====================================================================
-   GLOBAL AORA DESIGN SYSTEM — Bold Minimalist Navy + Red + White→Black
+   GLOBAL AORA DESIGN SYSTEM — Bold Minimalist Navy + Red + White→Navy
    ===================================================================== */
 :root {
   --aora-navy: #0A1F44;
+  --aora-navy-deep: #071633;
   --aora-red: #E63946;
-  --aora-ink: #0B0D12;
+  --aora-ink: #0A1F44;
   --aora-canvas: #F4F6FA;
   --aora-surface: #FFFFFF;
   --aora-border: rgba(10, 31, 68, 0.10);
@@ -27,7 +28,7 @@ a[href] {
   cursor: pointer;
 }
 
-/* Global minimalist white -> black card hover */
+/* Global interactive white -> navy card hover (kartu klik-able & admin) */
 .aora-card {
   background-color: #FFFFFF;
   color: #0A1F44;
@@ -42,11 +43,11 @@ a[href] {
 }
 
 .aora-card:hover {
-  background-color: #0B0D12;
+  background-color: #0A1F44;
   color: #FFFFFF;
-  border-color: #0B0D12;
+  border-color: #0A1F44;
   transform: translateY(-4px);
-  box-shadow: 0 20px 44px -14px rgba(11, 13, 18, 0.36);
+  box-shadow: 0 20px 44px -14px rgba(10, 31, 68, 0.36);
 }
 
 .aora-card .aora-card-title {
@@ -64,7 +65,7 @@ a[href] {
 }
 
 .aora-card:hover .aora-card-muted {
-  color: rgba(255, 255, 255, 0.76);
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .aora-card .aora-card-accent {
@@ -73,7 +74,7 @@ a[href] {
 }
 
 .aora-card:hover .aora-card-accent {
-  color: #FF6B74;
+  color: #FF7A82;
 }
 
 .aora-card .aora-card-icon {
@@ -96,7 +97,7 @@ a[href] {
 
 .aora-card:hover .aora-card-icon-red {
   background-color: #FFFFFF;
-  color: #0B0D12;
+  color: #0A1F44;
   transform: scale(1.05);
 }
 
@@ -107,8 +108,8 @@ a[href] {
 }
 
 .aora-card:hover .aora-card-sub {
-  background-color: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.14);
+  background-color: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.18);
   color: #FFFFFF;
 }
 
@@ -118,7 +119,7 @@ a[href] {
 }
 
 .aora-card:hover .aora-card-divider {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .aora-card .aora-card-chip {
@@ -128,7 +129,7 @@ a[href] {
 }
 
 .aora-card:hover .aora-card-chip {
-  background-color: rgba(255, 255, 255, 0.14);
+  background-color: rgba(255, 255, 255, 0.16);
   color: #FFFFFF;
 }
 
@@ -156,20 +157,126 @@ a[href] {
   border-color: #E63946;
 }
 
+/* Static content card — putih bersih tanpa berubah warna latar saat hover */
+.aora-static-card {
+  background-color: #FFFFFF;
+  color: #0A1F44;
+  border: 1px solid rgba(10, 31, 68, 0.10);
+  box-shadow: 0 2px 12px rgba(10, 31, 68, 0.04);
+}
+
+.aora-static-card .aora-card-title {
+  color: #0A1F44;
+}
+
+.aora-static-card .aora-card-muted {
+  color: rgba(10, 31, 68, 0.68);
+}
+
+.aora-static-card .aora-card-accent {
+  color: #E63946;
+}
+
+.aora-static-card .aora-card-icon {
+  background-color: #0A1F44;
+  color: #FFFFFF;
+}
+
+.aora-static-card .aora-card-icon-red {
+  background-color: #E63946;
+  color: #FFFFFF;
+}
+
+.aora-static-card .aora-card-sub {
+  background-color: #F4F6FA;
+  border-color: rgba(10, 31, 68, 0.06);
+}
+
+.aora-static-card .aora-card-divider {
+  border-color: rgba(10, 31, 68, 0.08);
+}
+
+/* Testimoni card — tetap putih, efek pop-up + silau cahaya lembut saat hover */
+.aora-glow-card {
+  position: relative;
+  background-color: #FFFFFF;
+  color: #0A1F44;
+  border: 1px solid rgba(10, 31, 68, 0.10);
+  box-shadow: 0 4px 16px rgba(10, 31, 68, 0.05);
+  overflow: hidden;
+  transition:
+    transform 300ms var(--aora-ease),
+    box-shadow 300ms var(--aora-ease),
+    border-color 260ms var(--aora-ease);
+}
+
+.aora-glow-card::before {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.78) 49%,
+    rgba(10, 31, 68, 0.05) 55%,
+    transparent 66%
+  );
+  transform: translateX(-65%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+  transition: transform 720ms var(--aora-ease), opacity 260ms var(--aora-ease);
+}
+
+.aora-glow-card:hover {
+  background-color: #FFFFFF;
+  border-color: rgba(10, 31, 68, 0.22);
+  transform: translateY(-6px) scale(1.018);
+  box-shadow:
+    0 22px 40px -14px rgba(10, 31, 68, 0.18),
+    0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 0 28px rgba(10, 31, 68, 0.10);
+}
+
+.aora-glow-card:hover::before {
+  opacity: 1;
+  transform: translateX(65%);
+}
+
+.aora-glow-card .aora-card-title { color: #0A1F44; }
+.aora-glow-card .aora-card-muted { color: rgba(10, 31, 68, 0.68); }
+.aora-glow-card .aora-card-accent { color: #E63946; }
+
+/* Seamless slow marquee strip on Beranda */
+@keyframes marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.aora-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marquee 32s linear infinite;
+}
+
+.aora-marquee:hover .aora-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .aora-card,
-  .aora-card:hover,
-  .admin-login-card {
-    transition: none !important;
-    animation: none !important;
-    transform: none !important;
+  .aora-glow-card::before {
+    display: none;
   }
-  .aora-card:hover .aora-card-icon,
-  .aora-card:hover .aora-card-icon-red {
-    transform: none !important;
+  .admin-login-card {
+    animation: none !important;
   }
 }
 

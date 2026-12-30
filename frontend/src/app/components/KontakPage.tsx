@@ -83,7 +83,7 @@ export function KontakPage() {
             </ScrollReveal>
 
             <ScrollReveal delay={0.08}>
-            <div className="aora-card mt-6 rounded-3xl p-8">
+            <div className="aora-static-card mt-6 rounded-3xl p-8">
               <h3 className="aora-card-title" style={{ fontWeight: 900, fontSize: "22px", letterSpacing: "-0.02em" }}>
                 Informasi Kontak
               </h3>
@@ -97,7 +97,7 @@ export function KontakPage() {
             </ScrollReveal>
 
             <ScrollReveal delay={0.16}>
-            <div className="aora-card mt-6 rounded-3xl p-8">
+            <div className="aora-static-card mt-6 rounded-3xl p-8">
               <h3 className="aora-card-accent uppercase text-xs tracking-widest" style={{ fontWeight: 800, letterSpacing: "0.2em" }}>
                 Sosial Media
               </h3>
@@ -141,7 +141,7 @@ export function KontakPage() {
                 style={{ border: 0 }}
                 loading="lazy"
               />
-              <div className="aora-card absolute top-4 left-4 px-4 py-3 rounded-2xl shadow-xl">
+              <div className="aora-static-card absolute top-4 left-4 px-4 py-3 rounded-2xl shadow-xl">
                 <p className="aora-card-accent uppercase text-xs" style={{ fontWeight: 800, letterSpacing: "0.15em" }}>Lokasi</p>
                 <p className="aora-card-title text-sm" style={{ fontWeight: 800 }}>{address}</p>
                 <a href={mapLink} target="_blank" rel="noreferrer" className="aora-card-accent text-xs mt-1 inline-block hover:underline" style={{ fontWeight: 800 }}>

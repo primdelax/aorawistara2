@@ -2,7 +2,7 @@
 // ✅ WA link, site_name, tagline, about_text diambil dari settings API
 
 import { ArrowRight, MessageSquareQuote, Sparkles, Star } from 'lucide-react'
-import { motion, useInView, useReducedMotion } from 'motion/react'
+import { motion, useInView } from 'motion/react'
 import { ScrollReveal as Reveal } from './ScrollReveal'
 import { ImageWithFallback } from './figma/ImageWithFallback'
 import { useSettings, buildWhatsAppUrl, DEFAULT_SETTINGS } from '../hooks/useSettings'
@@ -31,7 +31,7 @@ function HeroSlideshow({ images }: { images: string[] }) {
   const [current, setCurrent] = useState(0)
   const [animClass, setAnimClass] = useState('')
   const throwDirRef = useRef<'right' | 'left'>('right')
-  const reduceMotion = useReducedMotion()
+  const changeTimerRef = useRef<number | null>(null)
 
   const hasSlides = images.length > 0
   const slides = hasSlides ? images : ['']
@@ -40,28 +40,33 @@ function HeroSlideshow({ images }: { images: string[] }) {
 
   useEffect(() => {
     setCurrent(0)
+    setAnimClass('')
   }, [images])
 
   useEffect(() => {
-    if (!hasSlides || reduceMotion) return
+    if (images.length <= 1) return
 
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       // Alternate direction
       const nextDir = throwDirRef.current === 'right' ? 'left' : 'right'
       throwDirRef.current = nextDir
       setAnimClass(nextDir === 'right' ? 'slide-throw-right' : 'slide-throw-left')
 
       // Switch current image to the next one after the throw animation finishes (500ms)
-      const changeTimer = setTimeout(() => {
-        setCurrent(nextIndex)
+      changeTimerRef.current = window.setTimeout(() => {
+        setCurrent((prev) => (prev + 1) % images.length)
         setAnimClass('')
       }, 500)
-
-      return () => clearTimeout(changeTimer)
     }, 3000)
 
-    return () => clearTimeout(timer)
-  }, [hasSlides, safeCurrent, nextIndex, reduceMotion])
+    return () => {
+      window.clearTimeout(timer)
+      if (changeTimerRef.current !== null) {
+        window.clearTimeout(changeTimerRef.current)
+        changeTimerRef.current = null
+      }
+    }
+  }, [images.length, safeCurrent])
 
   if (!hasSlides) {
     return (
@@ -134,7 +139,6 @@ function HeroSlideshow({ images }: { images: string[] }) {
 
 export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
   const { settings } = useSettings()
-  const reduceMotion = useReducedMotion()
   const [homepageImages, setHomepageImages] = useState<string[]>(GALLERY_IMAGES)
   const [featuredPrograms, setFeaturedPrograms] = useState<FeaturedProgram[]>([])
   const [testimonials, setTestimonials] = useState<Testimonial[]>([])
@@ -188,8 +192,18 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
     <div>
       {/* HERO */}
       <section className="relative bg-[#0A1F44] text-white overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-[500px] h-[500px] rounded-full bg-[#E63946]/20 blur-3xl" />
-        <div className="absolute bottom-0 left-1/2 w-[600px] h-[600px] rounded-full bg-[#E63946]/10 blur-3xl" />
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-40 -right-40 w-[500px] h-[500px] rounded-full bg-[#E63946]/20 blur-3xl"
+          animate={{ x: [0, -32, 0], y: [0, 26, 0], scale: [1, 1.1, 1] }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-1/2 w-[600px] h-[600px] rounded-full bg-[#E63946]/10 blur-3xl"
+          animate={{ x: [0, 38, 0], y: [0, -24, 0], scale: [1.04, 0.94, 1.04] }}
+          transition={{ duration: 22, delay: 1, repeat: Infinity, ease: 'easeInOut' }}
+        />
         <div
           className="absolute inset-0 opacity-[0.05]"
           style={{
@@ -204,24 +218,40 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
               className="text-white"
               style={{ lineHeight: 1, letterSpacing: '-0.03em' }}
             >
-              <span
+              <motion.span
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
                 className="block text-white/80"
                 style={{ fontWeight: 700, fontSize: 'clamp(16px, 2.2vw, 26px)', letterSpacing: '0.04em', textTransform: 'uppercase' }}
               >
                 {heroEyebrow}
-              </span>
-              <span
+              </motion.span>
+              <motion.span
+                initial={{ opacity: 0, y: 26, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.72, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
                 className="block text-[#E63946]"
                 style={{ fontWeight: 900, fontSize: 'clamp(72px, 12vw, 130px)', letterSpacing: '-0.05em', lineHeight: 0.88 }}
               >
                 {siteName}
-              </span>
+              </motion.span>
             </h1>
-            <p className="mt-5 text-white/70 max-w-xl">
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-5 text-white/70 max-w-xl"
+            >
               {aboutText ||
                 'Tempat di mana bakat tumbuh, keahlian terasah, dan masa depan dipersiapkan dengan percaya diri. Pelatihan profesional dari barista hingga seni budaya.'}
-            </p>
-            <div className="mt-9 flex flex-wrap gap-4">
+            </motion.p>
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-9 flex flex-wrap gap-4"
+            >
               <a
                 href={waUrl}
                 target="_blank"
@@ -238,45 +268,70 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
               >
                 Lihat Program <ArrowRight className="w-5 h-5" />
               </button>
-            </div>
+            </motion.div>
           </div>
 
-          <div className="md:col-span-5 relative">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.93, y: 24 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="md:col-span-5 relative"
+          >
             <div className="relative aspect-square">
-              <div className="absolute inset-0 bg-[#E63946] rounded-3xl rotate-6" />
-              <div className="absolute inset-0 bg-white/10 backdrop-blur rounded-3xl -rotate-3 border border-white/20" />
+              <motion.div
+                initial={{ rotate: 0 }}
+                animate={{ rotate: 6 }}
+                transition={{ duration: 0.9, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute inset-0 bg-[#E63946] rounded-3xl"
+              />
+              <motion.div
+                initial={{ rotate: 0 }}
+                animate={{ rotate: -3 }}
+                transition={{ duration: 0.9, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute inset-0 bg-white/10 backdrop-blur rounded-3xl border border-white/20"
+              />
               <HeroSlideshow images={homepageImages} />
-              <div className="absolute -bottom-6 -left-6 bg-white text-[#0A1F44] px-5 py-4 rounded-2xl shadow-xl z-10">
+              <motion.div
+                initial={{ opacity: 0, y: 18, scale: 0.9 }}
+                animate={{ opacity: 1, y: [0, -6, 0], scale: 1 }}
+                transition={{
+                  opacity: { duration: 0.55, delay: 0.48 },
+                  scale: { duration: 0.55, delay: 0.48, ease: [0.22, 1, 0.36, 1] },
+                  y: { duration: 4.8, delay: 1, repeat: Infinity, ease: 'easeInOut' },
+                }}
+                className="absolute -bottom-6 -left-6 bg-white text-[#0A1F44] px-5 py-4 rounded-2xl shadow-xl z-10"
+              >
                 <div style={{ fontWeight: 900, fontSize: '32px', lineHeight: 1 }}>{activeProgramCount}</div>
                 <div className="text-xs uppercase tracking-wider" style={{ fontWeight: 700 }}>
                   Program Aktif
                 </div>
-              </div>
+              </motion.div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        {/* marquee */}
-        <div className="relative border-t border-white/10 overflow-hidden bg-[#E63946]">
-          <div
-            className="flex whitespace-nowrap py-3"
-            style={{ animation: reduceMotion ? 'none' : 'marquee 30s linear infinite' }}
-          >
-            {Array(8)
-              .fill(0)
-              .map((_, i) => (
-                <span
-                  key={i}
-                  className="mx-8 text-white inline-flex items-center gap-3"
-                  style={{ fontWeight: 800, letterSpacing: '0.1em' }}
-                >
-                  BARISTA <Star className="w-3 h-3" fill="white" /> MENARI{' '}
-                  <Star className="w-3 h-3" fill="white" /> BATIK{' '}
-                  <Star className="w-3 h-3" fill="white" /> MELUKIS{' '}
-                  <Star className="w-3 h-3" fill="white" /> KOMPUTER{' '}
-                  <Star className="w-3 h-3" fill="white" />
-                </span>
-              ))}
+        {/* marquee — two identical halves inside w-max for seamless -50% loop */}
+        <div className="aora-marquee relative border-t border-white/10 overflow-hidden bg-[#E63946]">
+          <div className="aora-marquee-track py-3">
+            {[0, 1].map((groupIdx) => (
+              <div key={groupIdx} className="flex shrink-0" aria-hidden={groupIdx === 1}>
+                {Array(4)
+                  .fill(0)
+                  .map((_, i) => (
+                    <span
+                      key={`${groupIdx}-${i}`}
+                      className="mx-8 text-white inline-flex shrink-0 items-center gap-3 whitespace-nowrap"
+                      style={{ fontWeight: 800, letterSpacing: '0.1em' }}
+                    >
+                      BARISTA <Star className="w-3 h-3 shrink-0" fill="white" /> MENARI{' '}
+                      <Star className="w-3 h-3 shrink-0" fill="white" /> BATIK{' '}
+                      <Star className="w-3 h-3 shrink-0" fill="white" /> MELUKIS{' '}
+                      <Star className="w-3 h-3 shrink-0" fill="white" /> KOMPUTER{' '}
+                      <Star className="w-3 h-3 shrink-0" fill="white" />
+                    </span>
+                  ))}
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -383,6 +438,7 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
                     desc={program.description}
                     img={program.image_url}
                     accent={program.accent || index === 1}
+                    onClick={() => onNavigate('program')}
                   />
                 </Reveal>
               ))}
@@ -439,13 +495,13 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
         <motion.div
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-20 -left-20 w-[400px] h-[400px] rounded-full bg-[#E63946]/20 blur-3xl"
-          animate={reduceMotion ? undefined : { x: [0, 42, 0], y: [0, -20, 0], scale: [1, 1.12, 1] }}
+          animate={{ x: [0, 42, 0], y: [0, -20, 0], scale: [1, 1.12, 1] }}
           transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
         />
         <motion.div
           aria-hidden="true"
           className="pointer-events-none absolute -top-40 -right-24 w-[440px] h-[440px] rounded-full bg-white/[0.06] blur-3xl"
-          animate={reduceMotion ? undefined : { x: [0, -36, 0], y: [0, 28, 0], scale: [1.05, 0.94, 1.05] }}
+          animate={{ x: [0, -36, 0], y: [0, 28, 0], scale: [1.05, 0.94, 1.05] }}
           transition={{ duration: 22, delay: 1, repeat: Infinity, ease: 'easeInOut' }}
         />
         <div className="relative max-w-4xl mx-auto px-6 text-center">
@@ -490,16 +546,15 @@ export function HomePage({ onNavigate }: { onNavigate: (p: any) => void }) {
 
 function ScrambleReveal({ text, className = '' }: { text: string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
-  const isInView = useInView(ref, { once: true, amount: 0.7 })
-  const reduceMotion = useReducedMotion()
+  const isInView = useInView(ref, { once: true, amount: 0.35 })
   const [displayText, setDisplayText] = useState(text)
 
   useEffect(() => {
+    setDisplayText(text)
+  }, [text])
+
+  useEffect(() => {
     if (!isInView) return
-    if (reduceMotion) {
-      setDisplayText(text)
-      return
-    }
 
     const characters = Array.from(text)
     const letterCount = characters.filter(char => char.toLowerCase() !== char.toUpperCase()).length
@@ -531,7 +586,7 @@ function ScrambleReveal({ text, className = '' }: { text: string; className?: st
     }, 34)
 
     return () => window.clearInterval(timer)
-  }, [isInView, reduceMotion, text])
+  }, [isInView, text])
 
   return (
     <span ref={ref} className={className} aria-hidden="true">
@@ -545,22 +600,28 @@ function ProgramCard({
   desc,
   img,
   accent,
+  onClick,
 }: {
   title: string
   desc: string
   img: string
   accent?: boolean
+  onClick?: () => void
 }) {
   return (
-    <div className="aora-card group rounded-3xl overflow-hidden h-full flex flex-col">
-      <div className="aspect-[4/3] overflow-hidden bg-[#F4F6FA]">
+    <button
+      type="button"
+      onClick={onClick}
+      className="aora-card group rounded-3xl overflow-hidden h-full w-full flex flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E63946]"
+    >
+      <div className="aspect-[4/3] w-full overflow-hidden bg-[#F4F6FA]">
         <ImageWithFallback
           src={img}
           alt={title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
       </div>
-      <div className="p-6 flex-1 flex flex-col">
+      <div className="p-6 flex-1 flex flex-col w-full">
         <div
           className={`${accent ? 'aora-card-icon-red' : 'aora-card-icon'} w-12 h-12 rounded-xl flex items-center justify-center mb-4`}
         >
@@ -571,14 +632,14 @@ function ProgramCard({
         </h3>
         <p className="aora-card-muted mt-2 text-sm leading-relaxed flex-1">{desc}</p>
       </div>
-    </div>
+    </button>
   )
 }
 
 function TestimonialCard({ item }: { item: Testimonial }) {
   return (
-    <div className="aora-card group relative rounded-3xl px-5 pt-8 pb-6 text-center overflow-hidden h-full">
-      <div className="relative mx-auto w-24 h-24 rounded-full p-1 bg-white shadow-md transition-transform duration-300 group-hover:scale-105">
+    <div className="aora-glow-card group relative rounded-3xl px-5 pt-8 pb-6 text-center h-full">
+      <div className="relative z-10 mx-auto w-24 h-24 rounded-full p-1 bg-white shadow-md transition-transform duration-300 group-hover:scale-105">
         <ImageWithFallback
           src={item.image_url}
           alt={item.alumni_name}
@@ -586,13 +647,13 @@ function TestimonialCard({ item }: { item: Testimonial }) {
         />
       </div>
 
-      <h3 className="aora-card-title mt-5" style={{ fontWeight: 900, fontSize: 18, letterSpacing: '-0.02em' }}>
+      <h3 className="aora-card-title relative z-10 mt-5" style={{ fontWeight: 900, fontSize: 18, letterSpacing: '-0.02em' }}>
         {item.alumni_name}
       </h3>
-      <p className="aora-card-accent mt-1 text-xs uppercase tracking-wider" style={{ fontWeight: 800 }}>
+      <p className="aora-card-accent relative z-10 mt-1 text-xs uppercase tracking-wider" style={{ fontWeight: 800 }}>
         {item.profile}
       </p>
-      <p className="aora-card-muted mt-4 text-sm leading-relaxed">
+      <p className="aora-card-muted relative z-10 mt-4 text-sm leading-relaxed">
         "{item.comment}"
       </p>
     </div>

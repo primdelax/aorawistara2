@@ -26,6 +26,13 @@ import {
 
 type SettingsTab = 'umum' | 'teks' | 'akun'
 
+const VALID_TABS = new Set<SettingsTab>(['umum', 'teks', 'akun'])
+
+const readSettingsTabFromUrl = (): SettingsTab => {
+  const raw = new URLSearchParams(window.location.search).get('tab') as SettingsTab | null
+  return raw && VALID_TABS.has(raw) ? raw : 'umum'
+}
+
 export function AdminPengaturan({
   currentUser,
   onCurrentUserUpdated,
@@ -37,21 +44,41 @@ export function AdminPengaturan({
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [tab, setTab] = useState<SettingsTab>('umum')
+  const [tab, setTab] = useState<SettingsTab>(() => readSettingsTabFromUrl())
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null)
+  const [loadError, setLoadError] = useState('')
   const canManageAccounts = isFullAccess(currentUser)
+
+  const selectTab = (next: SettingsTab) => {
+    setTab(next)
+    const params = new URLSearchParams(window.location.search)
+    params.set('tab', next)
+    window.history.replaceState(null, '', `/admin/pengaturan?${params.toString()}`)
+  }
+
+  useEffect(() => {
+    if (currentUser && !canManageAccounts && tab === 'akun') {
+      selectTab('umum')
+    }
+  }, [currentUser, canManageAccounts, tab])
 
   const showToast = (type: 'ok' | 'err', msg: string) => {
     setToast({ type, msg })
     setTimeout(() => setToast(null), 3500)
   }
 
-  useEffect(() => {
+  const loadSettings = () => {
+    setLoading(true)
+    setLoadError('')
     settingsApi
       .get()
       .then((data) => setSettings({ ...DEFAULT_SETTINGS, ...data }))
-      .catch(() => showToast('err', 'Gagal memuat pengaturan dari server.'))
+      .catch((e: unknown) => setLoadError(e instanceof Error ? e.message : 'Gagal memuat pengaturan dari server.'))
       .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    loadSettings()
   }, [])
 
   const handleSave = async () => {
@@ -98,12 +125,21 @@ export function AdminPengaturan({
         </div>
       )}
 
+      {loadError && (
+        <div className="mb-5 bg-red-50/80 border border-red-200 text-red-700 rounded-2xl px-5 py-4 text-sm flex items-center justify-between gap-3 flex-wrap">
+          <span className="font-semibold">{loadError}</span>
+          <button type="button" onClick={loadSettings} className="inline-flex items-center gap-1.5 bg-[#0A1F44] text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-[#13326B] transition-colors">
+            <RefreshCw className="w-3.5 h-3.5" /> Coba Lagi
+          </button>
+        </div>
+      )}
+
       {/* Tab Navigation */}
       <div className="flex flex-wrap gap-2 mb-6">
-        <TabBtn active={tab === 'umum'} onClick={() => setTab('umum')} icon={<Globe className="w-4 h-4" />} label="Identitas & Kontak" />
-        <TabBtn active={tab === 'teks'} onClick={() => setTab('teks')} icon={<Type className="w-4 h-4" />} label="Judul & Deskripsi Web" />
+        <TabBtn active={tab === 'umum'} onClick={() => selectTab('umum')} icon={<Globe className="w-4 h-4" />} label="Identitas & Kontak" />
+        <TabBtn active={tab === 'teks'} onClick={() => selectTab('teks')} icon={<Type className="w-4 h-4" />} label="Judul & Deskripsi Web" />
         {canManageAccounts && (
-          <TabBtn active={tab === 'akun'} onClick={() => setTab('akun')} icon={<Users className="w-4 h-4" />} label="Manajemen Akun" />
+          <TabBtn active={tab === 'akun'} onClick={() => selectTab('akun')} icon={<Users className="w-4 h-4" />} label="Manajemen Akun" />
         )}
       </div>
 
@@ -247,7 +283,7 @@ function TabBtn({
       className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm border transition-colors ${
         active
           ? 'bg-[#0A1F44] text-white border-[#0A1F44] shadow-md'
-          : 'bg-white text-[#0A1F44] border-[#0A1F44]/10 hover:bg-[#0B0D12] hover:text-white hover:border-[#0B0D12]'
+          : 'bg-white text-[#0A1F44] border-[#0A1F44]/10 hover:bg-[#0A1F44] hover:text-white hover:border-[#0A1F44]'
       }`}
       style={{ fontWeight: 800 }}
     >

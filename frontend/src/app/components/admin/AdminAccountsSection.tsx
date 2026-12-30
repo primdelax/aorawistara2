@@ -393,7 +393,7 @@ export function AdminAccountsSection({
                       className={`px-3 py-2.5 rounded-xl text-xs border transition-colors ${
                         preset === opt.key
                           ? 'bg-[#0A1F44] text-white border-[#0A1F44]'
-                          : 'bg-[#F4F6FA] text-[#0A1F44] border-[#0A1F44]/10 hover:bg-[#0B0D12] hover:text-white'
+                          : 'bg-[#F4F6FA] text-[#0A1F44] border-[#0A1F44]/10 hover:bg-[#0A1F44] hover:text-white'
                       }`}
                       style={{ fontWeight: 800 }}
                     >
