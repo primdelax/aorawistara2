@@ -24,10 +24,18 @@ const getSettings = async (req, res, next) => {
   }
 };
 
+const PROGRAM_TYPE_IMAGE_KEYS = new Set([
+  "program_type_intensif_image",
+  "program_type_short_course_image",
+  "program_type_reguler_image",
+]);
+
 const updateSettings = async (req, res, next) => {
   try {
-    const entries = Object.entries(req.body || {}).filter(([k]) =>
-      ALLOWED_KEYS.includes(k)
+    // Foto kartu jenis program dikelola khusus lewat endpoint upload berizin "program"
+    // agar tidak tertimpa nilai lama dari form Pengaturan atau akun tanpa izin Program.
+    const entries = Object.entries(req.body || {}).filter(
+      ([k]) => ALLOWED_KEYS.includes(k) && !PROGRAM_TYPE_IMAGE_KEYS.has(k)
     );
     if (!entries.length) {
       return res

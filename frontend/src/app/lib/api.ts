@@ -259,6 +259,14 @@ export const programApi = {
   },
   async create(fd: FormData) { return request<{ data: Program }>('POST', '/programs', fd, true) },
   async update(id: number, fd: FormData) { return request<{ data: Program }>('PUT', `/programs/${id}`, fd, true) },
+  async updateTypeImage(type: 'intensif' | 'short_course' | 'reguler', fd: FormData) {
+    return request<{ data: { program_type: string; setting_key: string; image_url: string }; message: string }>(
+      'PUT',
+      `/programs/types/${type}/image`,
+      fd,
+      true
+    )
+  },
   async remove(id: number) { return request('DELETE', `/programs/${id}`) },
 }
 
@@ -410,10 +418,13 @@ export interface SiteSettings {
   program_types_desc: string
   program_type_intensif_title: string
   program_type_intensif_desc: string
+  program_type_intensif_image: string
   program_type_short_course_title: string
   program_type_short_course_desc: string
+  program_type_short_course_image: string
   program_type_reguler_title: string
   program_type_reguler_desc: string
+  program_type_reguler_image: string
 
   // Galeri
   galeri_hero_badge: string

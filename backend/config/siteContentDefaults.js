@@ -54,12 +54,15 @@ const DEFAULT_SETTINGS = {
   program_type_intensif_title: "Program Intensif",
   program_type_intensif_desc:
     "Program pembelajaran intensif dengan jadwal padat dan materi mendalam. Cocok untuk peserta yang ingin menguasai keahlian dalam waktu singkat.",
+  program_type_intensif_image: "/program-intensif.png",
   program_type_short_course_title: "Short Course",
   program_type_short_course_desc:
     "Kelas singkat yang fokus pada praktik kreatif dan hasil karya nyata. Cocok untuk peserta yang ingin belajar cepat lewat pengalaman langsung.",
+  program_type_short_course_image: "/program-bimbel.png",
   program_type_reguler_title: "Program Reguler",
   program_type_reguler_desc:
     "Program pembelajaran rutin dengan jadwal fleksibel dan biaya terjangkau. Ideal bagi peserta yang ingin belajar konsisten tanpa tekanan waktu.",
+  program_type_reguler_image: "/program-reguler.png",
 
   // Galeri (A5)
   galeri_hero_badge: "Dokumentasi",

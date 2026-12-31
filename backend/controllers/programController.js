@@ -418,4 +418,71 @@ const remove = async (req, res, next) => {
   }
 };
 
-module.exports = { getAll, getOne, getBySlug, create, update, remove };
+const PROGRAM_TYPE_IMAGE_KEY_MAP = {
+  intensif: "program_type_intensif_image",
+  short_course: "program_type_short_course_image",
+  reguler: "program_type_reguler_image",
+};
+
+/**
+ * PUT /api/programs/types/:type/image
+ * Upload foto baru untuk salah satu dari 3 kartu jenis program ke Supabase Storage.
+ * Wajib izin "program" (atau "all_access").
+ */
+const updateTypeImage = async (req, res, next) => {
+  let uploadedUrl = null;
+  let committed = false;
+
+  try {
+    const programType = String(req.params.type || "").trim().toLowerCase();
+    const settingKey = PROGRAM_TYPE_IMAGE_KEY_MAP[programType];
+
+    if (!settingKey) {
+      return sendError(
+        res,
+        "Jenis program tidak valid. Gunakan: intensif, short_course, atau reguler.",
+        400
+      );
+    }
+
+    if (!req.file) {
+      return sendError(res, "File foto wajib diupload.", 400);
+    }
+
+    const [existingRows] = await pool.query(
+      "SELECT setting_value FROM settings WHERE setting_key = ?",
+      [settingKey]
+    );
+    const oldImageRef = existingRows[0]?.setting_value || null;
+
+    const uploaded = await uploadImageToStorage(req.file, "programs");
+    uploadedUrl = uploaded.publicUrl;
+
+    await pool.query(
+      `INSERT INTO settings (setting_key, setting_value)
+       VALUES (?, ?)
+       ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = now()`,
+      [settingKey, uploaded.publicUrl]
+    );
+    committed = true;
+
+    // Bersihkan foto lama di Supabase Storage hanya jika tersimpan di bucket kita
+    // dan berbeda dari URL baru. Path lokal statis (/program-*.png) dilewati aman.
+    if (oldImageRef && oldImageRef !== uploaded.publicUrl) {
+      await deleteImageFromStorage(oldImageRef);
+    }
+
+    return sendSuccess(res, "Foto jenis program berhasil diperbarui.", {
+      program_type: programType,
+      setting_key: settingKey,
+      image_url: uploaded.publicUrl,
+    });
+  } catch (error) {
+    if (!committed && uploadedUrl) {
+      await deleteImageFromStorage(uploadedUrl);
+    }
+    next(error);
+  }
+};
+
+module.exports = { getAll, getOne, getBySlug, create, update, remove, updateTypeImage };

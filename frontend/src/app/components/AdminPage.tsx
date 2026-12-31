@@ -326,7 +326,7 @@ export function AdminPage({ onExit }: { onExit: () => void }) {
           className="flex-1 p-4 sm:p-8"
         >
           {active === 'dashboard' && <AdminDashboard user={user} onNavigate={(k) => selectMenu(k as MenuKey)} />}
-          {active === 'program' && hasPermission(user, 'program') && <AdminProgram />}
+          {active === 'program' && hasPermission(user, 'program') && <AdminProgram user={user} />}
           {active === 'foto_homepage' && hasPermission(user, 'foto_homepage') && <AdminHomepagePhotos />}
           {active === 'program_unggulan' && hasPermission(user, 'program_unggulan') && <AdminFeaturedPrograms />}
           {active === 'testimoni' && hasPermission(user, 'testimoni') && <AdminTestimonials />}

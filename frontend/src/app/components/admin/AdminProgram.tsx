@@ -3,6 +3,8 @@ import { useState, useEffect, useRef } from 'react'
 import {
   programApi,
   categoryApi,
+  hasPermission,
+  type AdminUser,
   type Program,
   type Category,
   type ProgramSchedule,
@@ -18,6 +20,7 @@ import {
   BookOpen,
   RefreshCw,
   Image as ImageIcon,
+  Camera,
   Zap,
   GraduationCap,
   Calendar,
@@ -51,16 +54,51 @@ const toFormSchedule = (s: ProgramSchedule): ScheduleFormRow => ({
   note: s.note ?? '',
 })
 
-export function AdminProgram() {
-  const { settings } = useSettings()
+type ProgramTypeKey = 'intensif' | 'short_course' | 'reguler'
 
-  const programTypes = [
+const DEFAULT_TYPE_PHOTOS: Record<ProgramTypeKey, string> = {
+  intensif: '/program-intensif.png',
+  short_course: '/program-bimbel.png',
+  reguler: '/program-reguler.png',
+}
+
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+])
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024
+
+export function AdminProgram({ user }: { user?: AdminUser | null }) {
+  const { settings, refresh: refreshSettings } = useSettings()
+  const canEditTypePhoto = hasPermission(user ?? null, 'program')
+  const [typePhotoOverrides, setTypePhotoOverrides] = useState<Partial<Record<ProgramTypeKey, string>>>({})
+  const [typePhotoErrors, setTypePhotoErrors] = useState<Partial<Record<ProgramTypeKey, boolean>>>({})
+  const [uploadingTypePhoto, setUploadingTypePhoto] = useState<ProgramTypeKey | null>(null)
+  const typePhotoInputRefs = useRef<Partial<Record<ProgramTypeKey, HTMLInputElement | null>>>({})
+
+  const programTypes: {
+    key: ProgramTypeKey
+    label: string
+    desc: string
+    photo: string
+    fallbackPhoto: string
+    icon: typeof Zap
+    isAccent: boolean
+  }[] = [
     {
       key: 'intensif',
       label: settings.program_type_intensif_title || 'Program Intensif',
       desc:
         settings.program_type_intensif_desc ||
         'Program pembelajaran intensif dengan jadwal padat dan materi mendalam.',
+      photo:
+        typePhotoOverrides.intensif ||
+        settings.program_type_intensif_image ||
+        DEFAULT_TYPE_PHOTOS.intensif,
+      fallbackPhoto: DEFAULT_TYPE_PHOTOS.intensif,
       icon: Zap,
       isAccent: true,
     },
@@ -70,6 +108,11 @@ export function AdminProgram() {
       desc:
         settings.program_type_short_course_desc ||
         'Kelas singkat yang fokus pada praktik kreatif dan hasil karya nyata.',
+      photo:
+        typePhotoOverrides.short_course ||
+        settings.program_type_short_course_image ||
+        DEFAULT_TYPE_PHOTOS.short_course,
+      fallbackPhoto: DEFAULT_TYPE_PHOTOS.short_course,
       icon: GraduationCap,
       isAccent: false,
     },
@@ -79,10 +122,44 @@ export function AdminProgram() {
       desc:
         settings.program_type_reguler_desc ||
         'Program pembelajaran rutin dengan jadwal fleksibel dan biaya terjangkau.',
+      photo:
+        typePhotoOverrides.reguler ||
+        settings.program_type_reguler_image ||
+        DEFAULT_TYPE_PHOTOS.reguler,
+      fallbackPhoto: DEFAULT_TYPE_PHOTOS.reguler,
       icon: Calendar,
       isAccent: false,
     },
   ]
+
+  const handleTypePhotoChange = async (type: ProgramTypeKey, file: File | undefined) => {
+    if (!file || !canEditTypePhoto) return
+
+    if (!ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase())) {
+      showToast('err', 'Format file tidak didukung. Gunakan: JPG, PNG, WebP, atau GIF.')
+      return
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      showToast('err', 'Ukuran file terlalu besar. Maksimal 4MB.')
+      return
+    }
+
+    setUploadingTypePhoto(type)
+    try {
+      const fd = new FormData()
+      fd.append('image', file)
+      const res = await programApi.updateTypeImage(type, fd)
+      const newUrl = res.data.image_url
+      setTypePhotoOverrides((prev) => ({ ...prev, [type]: newUrl }))
+      setTypePhotoErrors((prev) => ({ ...prev, [type]: false }))
+      refreshSettings()
+      showToast('ok', 'Foto kartu jenis program berhasil diperbarui!')
+    } catch (e: unknown) {
+      showToast('err', e instanceof Error ? e.message : 'Gagal mengganti foto jenis program.')
+    } finally {
+      setUploadingTypePhoto(null)
+    }
+  }
 
   const getProgramTypeLabel = (type: string) =>
     programTypes.find((pt) => pt.key === type)?.label ?? 'Program Reguler'
@@ -304,50 +381,112 @@ export function AdminProgram() {
         </div>
       )}
 
-      {/* 3 Kartu Jenis Program — PUTIH awal, NAVY saat hover */}
+      {/* 3 Kartu Jenis Program — PUTIH awal, NAVY saat hover + pratinjau & ganti foto */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
         {programTypes.map((pt) => {
           const Icon = pt.icon
           const count = programs.filter((p) => p.program_type === pt.key).length
+          const isUploading = uploadingTypePhoto === pt.key
+          const imgSrc = typePhotoErrors[pt.key] ? pt.fallbackPhoto : pt.photo
           return (
             <div
               key={pt.key}
-              className="aora-card rounded-2xl p-6 flex flex-col min-h-[250px]"
+              className="aora-card rounded-2xl overflow-hidden flex flex-col"
             >
-              <div className="flex items-start justify-between mb-5 gap-3">
+              <div className="relative h-40 w-full overflow-hidden bg-[#0A1F44]/5 shrink-0">
+                <img
+                  src={imgSrc}
+                  alt={`Foto ${pt.label}`}
+                  onError={() =>
+                    setTypePhotoErrors((prev) =>
+                      prev[pt.key] ? prev : { ...prev, [pt.key]: true }
+                    )
+                  }
+                  className="w-full h-full object-cover"
+                />
                 <div
-                  className={`${pt.isAccent ? 'aora-card-icon-red' : 'aora-card-icon'} w-12 h-12 rounded-xl flex items-center justify-center shrink-0`}
+                  className={`${pt.isAccent ? 'aora-card-icon-red' : 'aora-card-icon'} absolute top-3 left-3 w-10 h-10 rounded-xl flex items-center justify-center shadow-lg`}
                 >
-                  <Icon className="w-6 h-6" />
+                  <Icon className="w-5 h-5" />
                 </div>
                 <span
-                  className="aora-card-chip text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shrink-0"
+                  className="absolute top-3 right-3 bg-white/95 text-[#0A1F44] text-[11px] px-3 py-1 rounded-full uppercase tracking-wider shadow-sm"
                   style={{ fontWeight: 800 }}
                 >
                   {count} program
                 </span>
+
+                {canEditTypePhoto && (
+                  <>
+                    <input
+                      ref={(el) => {
+                        typePhotoInputRefs.current[pt.key] = el
+                      }}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      className="hidden"
+                      aria-label={`Upload foto baru untuk ${pt.label}`}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        e.target.value = ''
+                        handleTypePhotoChange(pt.key, file)
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingTypePhoto !== null}
+                      onClick={() => typePhotoInputRefs.current[pt.key]?.click()}
+                      aria-label={`Ganti foto ${pt.label}`}
+                      className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 bg-white/95 hover:bg-[#E63946] text-[#0A1F44] hover:text-white disabled:opacity-70 px-3 py-1.5 rounded-xl text-xs shadow-lg transition-colors"
+                      style={{ fontWeight: 800 }}
+                    >
+                      {isUploading ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Camera className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isUploading ? 'Mengupload...' : 'Ganti Foto'}</span>
+                    </button>
+                  </>
+                )}
+
+                {isUploading && (
+                  <div className="absolute inset-0 bg-[#0A1F44]/45 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
+                    <span className="inline-flex items-center gap-2 bg-white text-[#0A1F44] px-3.5 py-2 rounded-xl text-xs font-bold shadow-lg">
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Mengupload foto...
+                    </span>
+                  </div>
+                )}
               </div>
 
-              <h2
-                className="aora-card-title mb-2"
-                style={{ fontWeight: 900, fontSize: 21, letterSpacing: '-0.02em', lineHeight: 1.2 }}
-              >
-                {pt.label}
-              </h2>
+              <div className="p-6 flex flex-col flex-1">
+                <h2
+                  className="aora-card-title mb-2"
+                  style={{ fontWeight: 900, fontSize: 21, letterSpacing: '-0.02em', lineHeight: 1.2 }}
+                >
+                  {pt.label}
+                </h2>
 
-              <p className="aora-card-muted text-sm leading-relaxed flex-1">
-                {pt.desc}
-              </p>
+                <p className="aora-card-muted text-sm leading-relaxed flex-1">
+                  {pt.desc}
+                </p>
 
-              <button
-                type="button"
-                onClick={() => openAdd(pt.key)}
-                className="aora-card-btn-soft mt-5 inline-flex items-center gap-2 border px-4 py-2.5 rounded-xl text-xs w-fit"
-                style={{ fontWeight: 800 }}
-              >
-                <Plus className="w-4 h-4" />
-                Tambah {pt.label.replace(/^Program\s+/i, '')}
-              </button>
+                {canEditTypePhoto && (
+                  <p className="aora-card-muted text-[11px] mt-3">
+                    JPG, PNG, WebP, GIF · maks 4 MB (disimpan ke Supabase Storage)
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => openAdd(pt.key)}
+                  className="aora-card-btn-soft mt-4 inline-flex items-center gap-2 border px-4 py-2.5 rounded-xl text-xs w-fit"
+                  style={{ fontWeight: 800 }}
+                >
+                  <Plus className="w-4 h-4" />
+                  Tambah {pt.label.replace(/^Program\s+/i, '')}
+                </button>
+              </div>
             </div>
           )
         })}

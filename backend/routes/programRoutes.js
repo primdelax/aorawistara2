@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const { getAll, getOne, getBySlug, create, update, remove } = require("../controllers/programController");
+const { getAll, getOne, getBySlug, create, update, remove, updateTypeImage } = require("../controllers/programController");
 const { verifyToken, requirePermission } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { programValidator, updateProgramValidator } = require("../validators/programValidator");
@@ -24,6 +24,15 @@ router.post(
   programValidator,
   validate,
   create
+);
+
+// PUT /api/programs/types/:type/image  (wajib izin program / Full Access)
+router.put(
+  "/types/:type/image",
+  verifyToken,
+  requirePermission("program"),
+  uploadProgram.single("image"),
+  updateTypeImage
 );
 
 // PUT /api/programs/:id  (admin only)

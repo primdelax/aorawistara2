@@ -42,7 +42,8 @@ a[href] {
     box-shadow 280ms var(--aora-ease);
 }
 
-.aora-card:hover {
+.aora-card:hover,
+.aora-card.is-selected {
   background-color: #0A1F44;
   color: #FFFFFF;
   border-color: #0A1F44;
@@ -50,12 +51,18 @@ a[href] {
   box-shadow: 0 20px 44px -14px rgba(10, 31, 68, 0.36);
 }
 
+.aora-card:focus-visible {
+  outline: 3px solid #E63946;
+  outline-offset: 3px;
+}
+
 .aora-card .aora-card-title {
   color: #0A1F44;
   transition: color 240ms var(--aora-ease);
 }
 
-.aora-card:hover .aora-card-title {
+.aora-card:hover .aora-card-title,
+.aora-card.is-selected .aora-card-title {
   color: #FFFFFF;
 }
 
@@ -64,7 +71,8 @@ a[href] {
   transition: color 240ms var(--aora-ease);
 }
 
-.aora-card:hover .aora-card-muted {
+.aora-card:hover .aora-card-muted,
+.aora-card.is-selected .aora-card-muted {
   color: rgba(255, 255, 255, 0.82);
 }
 
@@ -73,7 +81,8 @@ a[href] {
   transition: color 240ms var(--aora-ease);
 }
 
-.aora-card:hover .aora-card-accent {
+.aora-card:hover .aora-card-accent,
+.aora-card.is-selected .aora-card-accent {
   color: #FF7A82;
 }
 
@@ -83,7 +92,8 @@ a[href] {
   transition: background-color 240ms var(--aora-ease), color 240ms var(--aora-ease), transform 260ms var(--aora-ease);
 }
 
-.aora-card:hover .aora-card-icon {
+.aora-card:hover .aora-card-icon,
+.aora-card.is-selected .aora-card-icon {
   background-color: #E63946;
   color: #FFFFFF;
   transform: scale(1.05);
@@ -95,7 +105,8 @@ a[href] {
   transition: background-color 240ms var(--aora-ease), color 240ms var(--aora-ease), transform 260ms var(--aora-ease);
 }
 
-.aora-card:hover .aora-card-icon-red {
+.aora-card:hover .aora-card-icon-red,
+.aora-card.is-selected .aora-card-icon-red {
   background-color: #FFFFFF;
   color: #0A1F44;
   transform: scale(1.05);
@@ -107,7 +118,8 @@ a[href] {
   transition: background-color 240ms var(--aora-ease), border-color 240ms var(--aora-ease), color 240ms var(--aora-ease);
 }
 
-.aora-card:hover .aora-card-sub {
+.aora-card:hover .aora-card-sub,
+.aora-card.is-selected .aora-card-sub {
   background-color: rgba(255, 255, 255, 0.10);
   border-color: rgba(255, 255, 255, 0.18);
   color: #FFFFFF;
@@ -118,7 +130,8 @@ a[href] {
   transition: border-color 240ms var(--aora-ease);
 }
 
-.aora-card:hover .aora-card-divider {
+.aora-card:hover .aora-card-divider,
+.aora-card.is-selected .aora-card-divider {
   border-color: rgba(255, 255, 255, 0.16);
 }
 
@@ -128,7 +141,8 @@ a[href] {
   transition: background-color 240ms var(--aora-ease), color 240ms var(--aora-ease);
 }
 
-.aora-card:hover .aora-card-chip {
+.aora-card:hover .aora-card-chip,
+.aora-card.is-selected .aora-card-chip {
   background-color: rgba(255, 255, 255, 0.16);
   color: #FFFFFF;
 }
@@ -139,7 +153,8 @@ a[href] {
   transition: background-color 240ms var(--aora-ease), color 240ms var(--aora-ease);
 }
 
-.aora-card:hover .aora-card-chip-accent {
+.aora-card:hover .aora-card-chip-accent,
+.aora-card.is-selected .aora-card-chip-accent {
   background-color: #E63946;
   color: #FFFFFF;
 }
@@ -151,7 +166,8 @@ a[href] {
   transition: background-color 240ms var(--aora-ease), color 240ms var(--aora-ease), border-color 240ms var(--aora-ease);
 }
 
-.aora-card:hover .aora-card-btn-soft {
+.aora-card:hover .aora-card-btn-soft,
+.aora-card.is-selected .aora-card-btn-soft {
   background-color: #E63946;
   color: #FFFFFF;
   border-color: #E63946;
@@ -271,6 +287,10 @@ a[href] {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .aora-card.is-selected,
+  .aora-card.is-selected * {
+    transition: none !important;
   }
   .aora-glow-card::before {
     display: none;
